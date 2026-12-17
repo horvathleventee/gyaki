@@ -1,0 +1,261 @@
+<!doctype html>
+<html lang="hu"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Node.js az első függvényedtől a szerverig • MiniBank</title>
+<style>
+*{box-sizing:border-box}body{margin:auto;max-width:840px;padding:24px clamp(16px,5vw,56px) 100px;background:#f6f7f2;color:#163535;font:18px/1.72 system-ui}a{color:#00634f;text-underline-offset:4px}h1,h2{line-height:1.16;letter-spacing:-.03em}h1{font-size:clamp(34px,6vw,56px)}h2{font-size:32px}h3{margin-top:32px}small{font:bold 14px monospace;letter-spacing:1px;color:#00705b}article{border-top:1px solid #bdcdc6;margin-top:48px;padding-top:28px}pre{padding:18px;background:#112f32;color:#e3ffea;overflow:auto;line-height:1.6;border-radius:12px;font-size:15px}code{background:#dfede6;overflow-wrap:anywhere}nav,details,aside{background:white;border:1px solid #d5dfd9;padding:18px;border-radius:12px;margin:20px 0}summary{cursor:pointer;font-weight:bold}nav a{display:block;padding:4px}pre.cmd{background:#d4f4e3;color:#123535;white-space:pre-wrap;overflow-wrap:anywhere}@media print{pre{white-space:pre-wrap;overflow-wrap:anywhere}details>*{display:block}}
+</style>
+<body><a href="START.html#1">← MiniBank · 1. nap</a>
+<aside><a href="Alapok.html"><b>0. nap · Programozási alapok</b></a><br>Változók, tömbök, függvények és a TypeScript jelölései 15 rövid példával.</aside>
+<h1>Node.js az első függvényedtől a szerverig</h1>
+<p>Miért várunk meg két választ, ha közben más dolgunk is lehet? Kövessük végig a saját számlalekérdezésedet a hívástól a válaszig.</p>
+<aside><b>Első körben</b> olvasd el az 1., 3. és 5. részt, majd futtasd a 10. példát. Ha még szokatlan, hogy egy függvényt átadhatsz egy másiknak, állj meg a 2. résznél is. A parancsokat a VS Code PowerShell termináljába írd, miután beléptél a projekt mappájába.<pre class="cmd">Set-Location 'D:\bank gyakorló\gyaki'</pre>A mintafájlok készen vannak. Minden példa önálló, a tizedik a saját első napi megoldásodat használja.</aside>
+<nav id="tartalom"><a href="#p1">01 · A saját négy sorod</a>
+<a href="#p2">02 · Miért lehet függvényt átadni?</a>
+<a href="#p3">03 · Promise, async, await</a>
+<a href="#p4">04 · Mi fut, amíg vársz?</a>
+<a href="#p5">05 · Mikor fusson együtt két kérés?</a>
+<a href="#p6">06 · Mi történik, ha csak az egyik sikerül?</a>
+<a href="#p7">07 · Mitől blokkolhat egy Node-szerver?</a>
+<a href="#p8">08 · Fájlok, modulok, npm és TypeScript</a>
+<a href="#p9">09 · Hogyan lesz ebből backend?</a>
+<a href="#p10">10 · A saját pair függvényed élesben kipróbálva</a></nav>
+<article id="p1"><small>MINIBANK / 01</small><h2>A saját négy sorod</h2><p>Képzelj el egy mobilbankot. A kezdőképernyőn egyszerre szeretnéd látni két számlád összegét. A számlákat egy másik rendszer tartja nyilván. Ha az elsőre 800 ezredmásodpercet vársz, közben már a második kérés is úton lehet. Ha mindkét összeg kell a kijelzéshez, a számítással viszont meg kell várnod mindkettőt.</p><h3>Mit tartalmaznak a változóid?</h3><p><b>const elso = read("ACC-001")</b> meghívja a kapott függvényt. A visszatérő Promise-t elteszed. A Promise egy objektum, amelyen keresztül majd megkapod a választ vagy értesülsz a hibáról. Az elso később is Promise marad. Az <code>await elso</code> kifejezés adja meg a számot.</p>
+<p><b>const masodik = read("ACC-002")</b> még az első eredmény bevárása előtt lefut. Ezt az teszi lehetővé, hogy a második számla azonosítóját eleve tudod.</p>
+<p><b>const lista = await Promise.all([elso, masodik])</b> két művelet. A Promise.all egy közös Promise-t készít. Az await itt felfüggeszti a pair folytatását. Ha mindkét lekérés sikerült, a lista értéke már két szám egy tömbben. A sorrendet az [elso, masodik] határozza meg.</p>
+<p><b>return lista</b> átadja az eredményt. Mivel a pair async, a hívó Promise-t kap. A hívónál a <code>const szamlak = await pair(read)</code> után lesz használható a számlák tömbje.</p>
+<p>Az alábbi példában a setTimeout helyettesíti a lassú számlarendszert. A resolve jelzi a sikeres befejezést. Ezt a részt az első napi feladatban a teszt biztosította.</p>
+<h3>Próbáld ki</h3><pre class="cmd">node node-alapok/01.cjs</pre>
+<pre>function read(id) {
+  console.log("Elindult", id)
+  const slow = id === "ACC-001"
+  return new Promise(resolve => {
+    setTimeout(() => {
+      console.log("Megérkezett", id)
+      resolve(slow ? 150000 : 50000)
+    }, slow ? 800 : 200)
+  })
+}
+
+async function pair(read) {
+  const elso = read("ACC-001")
+  const masodik = read("ACC-002")
+  const lista = await Promise.all([elso, masodik])
+  return lista
+}
+
+async function main() {
+  console.time("Két számla")
+  const folyamat = pair(read)
+  console.log("Közben a hívó tovább tud lépni.")
+  const eredmeny = await folyamat
+  console.log(eredmeny)
+  console.timeEnd("Két számla")
+}
+main().catch(console.error)</pre>
+<details><summary>Miért jelenik meg a „Közben” üzenet a számlaegyenlegek előtt?</summary><p>A pair eljut az await sorig és visszaadja a vezérlést a main függvénynek. A main kiírhatja az üzenetet. Csak az await folyamat sornál kell neki is megvárnia a két választ.</p></details><a href="#tartalom">↑ Tartalom</a></article>
+<article id="p2"><small>MINIBANK / 02</small><h2>Miért lehet függvényt átadni?</h2><p>A Node.js olyan futtatókörnyezet, amellyel JavaScriptet futtathatsz a böngészőn kívül. A V8 motor végrehajtja a JavaScriptet, a Node pedig ad például fájlkezelést, hálózati kapcsolatokat és időzítőket. Amikor a terminálban elindítasz egy példát, egy új folyamat indul saját memóriával. Az egyik példában létrehozott változók a másikban már nem léteznek.</p><h3>Érték, név és hívás</h3><p>A <code>const</code> egy névhez köt egy értéket. Ez lehet szám, szöveg, tömb, objektum vagy akár függvény. A szögletes zárójel tömböt hozhat létre, illetve egy elem kiválasztására is szolgál. Az első elem indexe 0. Az objektum mezőit név alapján olvassuk. Az arak.alma és az arak["alma"] itt ugyanazt adja.</p>
+<p>A <code>kosar(ar)</code> átadja az ar függvényt. A kosar belsejében ezt leker néven éred el. A <code>leker("alma")</code> meghívja. A második próbánál a <code>() => 100</code> olyan függvény, amely minden termékre százat válaszol. Ugyanazt a kosárszámítást két külön adatforrással próbálhatod ki.</p>
+<p>Pont ez a read szerepe a saját megoldásodban. A pair a sorrendet kezeli. A read tudja, hogy az adat honnan érkezik. A teszt adhat gyors próbafüggvényt, egy szerver később SQL-lekérdezést végző függvényt.</p>
+<h3>Próbáld ki</h3><pre class="cmd">node node-alapok/02.cjs</pre>
+<pre>const arak = { alma: 200, korte: 350 }
+
+function ar(nev) {
+  return arak[nev]
+}
+
+function kosar(leker) {
+  const tetelek = [leker("alma"), leker("korte")]
+  return tetelek[0] + tetelek[1]
+}
+
+console.log(kosar(ar))
+console.log(kosar(() => 100))</pre>
+<details><summary>Mit ír ki a második kosár, ha a 100 helyére 7 kerül?</summary><p>14-et. Két hívás történik, a behelyettesített függvény mindkétszer 7-et ad.</p></details><a href="#tartalom">↑ Tartalom</a></article>
+<article id="p3"><small>MINIBANK / 03</small><h2>Promise, async, await</h2><p>Egy hétköznapi összegzésnél az eredmény rögtön rendelkezésre áll. Egy hálózati kérés közben viszont telik az idő. A Promise segítségével a program már most vissza tud adni valamit, ami a későbbi eredményt képviseli.</p><h3>Három állapot</h3><p><b>Pending</b> esetén még várunk. <b>Fulfilled</b> esetén van sikeres eredmény. <b>Rejected</b> esetén a művelet hibával ért véget. A két utolsó állapot végleges. Ugyanazt a Promise-t kétszer megvárva ugyanazt az eredményt kapod. Ha kétszer hívod a read függvényt, az két külön kérést is indíthat.</p>
+<p>Az <code>async</code> azt ígéri a hívónak, hogy a függvény Promise-t ad. Ha a függvény belsejében a return után szám áll, akkor siker esetén ez lesz a Promise értéke. A függvényből kijutó throw elutasítja a Promise-t. Az await siker esetén kiadja az értéket, hiba esetén azon a soron kivételt kapsz.</p>
+<p>A <code>try</code> tartalmazza a kockázatos lépést. A <code>catch</code> akkor fut, ha hiba jut el hozzá. A <code>finally</code> mindkét esetben lefut, ezért például lefoglalt adatbázis-kapcsolatot lehet itt visszaadni. Ha a hívónak kell döntenie, egyszerűen továbbengedheted a hibát.</p>
+<h3>Próbáld ki</h3><pre class="cmd">node node-alapok/03.cjs</pre>
+<pre>async function egyenleg(id) {
+  if (id !== "A") throw new Error("Nincs ilyen számla")
+  return 1200
+}
+
+async function main() {
+  const keres = egyenleg("A")
+  console.log(typeof keres)
+  const osszeg = await keres
+  console.log(osszeg + 300)
+  try {
+    await egyenleg("B")
+  } catch (hiba) {
+    console.log("Sikertelen lekérés:", hiba.message)
+  } finally {
+    console.log("Ellenőrzés vége")
+  }
+}
+main().catch(console.error)</pre>
+<details><summary>Miért van nálad Promise&lt;number[]&gt;, miközben a return után tömb áll?</summary><p>A number[] a sikeres eredmény típusa. A Promise a hívónak azonnal visszaadott objektum típusa. A TypeScript előre figyel, ha egy befejezetlen kéréssel próbálsz számolni. A futtatási viselkedést az async adja.</p></details><a href="#tartalom">↑ Tartalom</a></article>
+<article id="p4"><small>MINIBANK / 04</small><h2>Mi fut, amíg vársz?</h2><p>A JavaScript egy adott Node-szálon egyszerre egy utasítássort hajt végre. Ha a main meghívja a pairt, a pair elkezd futni. Ez a hívási verem működése. Az async függvény eleje is azonnal végrehajtódik az első tényleges felfüggesztésig.</p><h3>Az eseményhurok szerepe</h3><p>A hálózati események figyelésében az operációs rendszer és a Node libuv könyvtára vesz részt. Egyes feladatokhoz, például sok fájlművelethez, a Node háttérszálakat is használ. Amikor elkészül egy művelet, a hozzá tartozó JavaScript folytatása akkor futhat le, amikor a végrehajtó szál ismét elérhető.</p>
+<p>Az await utáni folytatás egy úgynevezett mikrotask. Még a már teljesült Promise esetén is meg kell várnia, hogy az aktuális szinkron kódrész befejeződjön. A setTimeout másfajta ütemezést használ. A nulla ezredmásodperc sem jelenti, hogy az időzítő félbeszakítja az aktuális kódot.</p>
+<p>Egy szerver ezért fogadhat más ügyféltől kérést, amíg az első ügyfél SQL-válaszára vár. Az eredeti kérés változói megmaradnak a folytatáshoz. A válasz írására az adatok megérkezése után kerül sor.</p>
+<h3>Próbáld ki</h3><pre class="cmd">node node-alapok/04.cjs</pre>
+<pre>async function munka() {
+  console.log("2. A függvény elindul")
+  await Promise.resolve(42)
+  console.log("4. A függvény folytatódik")
+}
+
+console.log("1. Kezdés")
+setTimeout(() => console.log("5. Időzítő"), 0)
+munka()
+console.log("3. A hívó folytatódik")</pre>
+<details><summary>Mi változna, ha a munka függvényből kivennéd az await sort?</summary><p>A 4-es üzenet még a munka hívásán belül megjelenne, így a sorrend 1, 2, 4, 3, 5 lenne. Az async kulcsszó önmagában nem halasztja el a függvény törzsét.</p></details><a href="#tartalom">↑ Tartalom</a></article>
+<article id="p5"><small>MINIBANK / 05</small><h2>Mikor fusson együtt két kérés?</h2><p>Mielőtt awaitet írsz, kérdezd meg, melyik a következő sor, amelyhez tényleg kell az eredmény. Ha egy e-mail-címből előbb meg kell keresni az ügyfél azonosítóját, és azzal kérhetők le a számlák, a sorrend kötött. Ilyenkor két egymás utáni await a helyes megoldás.</p><h3>Független adatok</h3><p>Két ismert számla esetén mindkét kérés rögtön indítható. A soros változat ideje megközelítőleg 800 + 200 ms. Az együtt indított változat ideje ebben a példában nagyjából a hosszabbik kérés ideje, 800 ms. A valóságban adatbázis-kapcsolatokra, hálózatra vagy zárolásokra is várhatsz, ezért a nyereség változó.</p>
+<p>A <code>Promise.all([olvas(800), olvas(200)])</code> kifejezésben a JavaScript előbb kiértékeli a két függvényhívást. Ez indítja a műveleteket. Ha csak a függvények nevét teszed be, a Promise.all nem fogja meghívni őket.</p>
+<p>Az eredeti kódodban működne a <code>return Promise.all([elso, masodik])</code> rövidítés is. Ha visszaadod a közös Promise-t, az async függvény átveszi annak eredményét. A te változatodban könnyű a lista tartalmát a return előtt megvizsgálni. Ha egy helyi try/catch blokkban akarod elkapni az elutasítást, fontos, hogy ott meg is várd.</p>
+<h3>Próbáld ki</h3><pre class="cmd">node node-alapok/05.cjs</pre>
+<pre>const { setTimeout: varj } = require("node:timers/promises")
+
+async function olvas(ms) {
+  await varj(ms)
+  return ms
+}
+
+async function main() {
+  console.time("Sorban")
+  const a = await olvas(800)
+  const b = await olvas(200)
+  console.timeEnd("Sorban")
+
+  console.time("Együtt")
+  const par = await Promise.all([olvas(800), olvas(200)])
+  console.timeEnd("Együtt")
+  console.log([a, b], par)
+}
+main().catch(console.error)</pre>
+<details><summary>Miért nem indítanál egyszerre tízezer lekérést?</summary><p>A kapcsolatkeret és a távoli szolgáltatás kapacitása véges. Nagy listánál korlátozd az egyszerre folyamatban lévő műveletek számát. Az egyszerű példában két kérésről van szó.</p></details><a href="#tartalom">↑ Tartalom</a></article>
+<article id="p6"><small>MINIBANK / 06</small><h2>Mi történik, ha csak az egyik sikerül?</h2><p>Az egyenlegek összeadásához mindkét szám kell. Ha az egyik számla elérhetetlen, egy nullával helyettesített egyenleg félrevezető végösszeget adna. Az első napi teszt ezért ellenőrzi, hogy az offline hiba eljut-e a hívóhoz.</p><h3>Az első hiba és a többi kérés</h3><p>A Promise.all az első észlelt elutasításkor elutasítja a közös Promise-t. A már elindított többi művelet ettől tovább dolgozhat. Ha egy műveletet meg akarsz szakítani, az adott műveletnek támogatnia kell a megszakítást. Ilyen például a fetch által fogadott AbortSignal.</p>
+<p>Ha egy irányítópulton két külön kártyát jelenítesz meg, hasznos lehet a Promise.allSettled. Ez bevárja mindkét kérést. Minden elemnél külön megvizsgálhatod a status mezőt. Az egyik kártyára kirakhatod az adatot, a másikra pedig hibaüzenetet.</p>
+<h3>Próbáld ki</h3><pre class="cmd">node node-alapok/06.cjs</pre>
+<pre>const { setTimeout: varj } = require("node:timers/promises")
+
+async function lassu() {
+  await varj(250)
+  console.log("A másik kérés befejeződött")
+  return 50000
+}
+
+async function main() {
+  const feladatok = [lassu(), Promise.reject(new Error("offline"))]
+  try {
+    await Promise.all(feladatok)
+  } catch (hiba) {
+    console.log("A közös kérés hibája:", hiba.message)
+  }
+  const reszek = await Promise.allSettled(feladatok)
+  for (const elem of reszek) {
+    if (elem.status === "fulfilled") console.log(elem.value)
+    else console.log(elem.reason.message)
+  }
+}
+main().catch(console.error)</pre>
+<details><summary>Miért látszik előbb az offline hiba, mint a lassú kérés vége?</summary><p>A lassu() már elindította az időzítőt, amikor létrejött a másik, elutasított Promise. A közös hiba azonnal kezelhető, az időzítő később fejeződik be. Az allSettled ugyanazokat a Promise-okat kapja, ezért nincs második lassú hívás.</p></details><a href="#tartalom">↑ Tartalom</a></article>
+<article id="p7"><small>MINIBANK / 07</small><h2>Mitől blokkolhat egy Node-szerver?</h2><p>Gondolj két különböző feladatra. Az egyiknél a távoli adatbázis dolgozik, a másiknál a te JavaScript-kódod számol több millió tételen. Az elsőnél a Node futtathat mást. A másodiknál egy hosszú ciklus végig foglalhatja ugyanazt a szálat.</p><h3>Mérd meg egy időzítővel</h3><p>Mindkét próbánál beállítunk egy 50 ms-os jelzést. Az elsőnél 300 ms-ig aszinkron időzítőre várunk. A jelzés közben megszólalhat. A másodiknál szándékosan futtatunk egy rövid, üres ciklust. A jelzés csak a ciklus végén jut szóhoz. A számok gépenként eltérhetnek.</p>
+<p>Ha egy függvényben költséges a számítás, az async szó és a Promise-ba csomagolás önmagában nem költözteti másik szálra. Érdemes először mérni, csökkenteni a feldolgozandó adatmennyiséget, majd szükség esetén külön worker szálon futtatni a CPU-igényes munkát.</p>
+<h3>Próbáld ki</h3><pre class="cmd">node node-alapok/07.cjs</pre>
+<pre>const { setTimeout: varj } = require("node:timers/promises")
+
+async function mer(blokkol) {
+  const kezdet = Date.now()
+  const jel = varj(50).then(() => {
+    console.log("Az 50 ms-os jel ideje:", Date.now() - kezdet)
+  })
+  if (blokkol) {
+    // Csak szemléltetéshez! Rövid ideig lefoglalja a JS-szálat.
+    while (Date.now() - kezdet &lt; 300) {}
+  } else {
+    await varj(300)
+  }
+  await jel
+}
+
+async function main() {
+  await mer(false)
+  await mer(true)
+}
+main().catch(console.error)</pre>
+<details><summary>Miért érinti ez egy másik ügyfél kérését is?</summary><p>Ugyanannak a Node-folyamatnak ugyanazon a JavaScript-szálán kellene lefutnia a másik kérés kezelőjének is. A ciklus végéig az is vár.</p></details><a href="#tartalom">↑ Tartalom</a></article>
+<article id="p8"><small>MINIBANK / 08</small><h2>Fájlok, modulok, npm és TypeScript</h2><p>A Node a programot fájlokból, azaz modulokból építi fel. A mostani .cjs példák CommonJS modulok, ezért require hívással töltenek be más modulokat. A node: kezdetű nevek beépített funkciók. A saját .ts fájljaidban import és export szerepel. A projekt TypeScript beállításai gondoskodnak a fordításról.</p><h3>Mit futtat az npm.cmd test -- 1?</h3><p>A Node a futtatókörnyezet. Az npm csomagkezelő, amely a package.json scripts mezőjében megadott parancsokat is elindítja. A dupla kötőjel utáni 1 a projekt tesztprogramjához kerül. A MiniBank check.cjs fájlja elindítja a TypeScript fordítót, majd a Jest tesztfuttatót. A teszt a dist alatti lefordított változatot használja. Az eredeti feladat/01.ts fájlt szerkeszd.</p>
+<p>A következő példa a saját projektedből olvassa ki a tesztparancsot. A __dirname az éppen futó példafájl könyvtára. A .. egy könyvtárral feljebb lép. Az utf8 beállítás miatt szöveget kapsz. A JSON.parse ebből készít objektumot, amelyen már tudsz mezőt választani.</p>
+<h3>Próbáld ki</h3><pre class="cmd">node node-alapok/08.cjs</pre>
+<pre>const { readFile } = require("node:fs/promises")
+const path = require("node:path")
+
+async function main() {
+  const hely = path.join(__dirname, "..", "package.json")
+  const szoveg = await readFile(hely, "utf8")
+  const projekt = JSON.parse(szoveg)
+  console.log(projekt.name)
+  console.log(projekt.scripts.test)
+}
+main().catch(console.error)</pre>
+<details><summary>Miért van await a readFile előtt, de a JSON.parse előtt nincs?</summary><p>A fájlolvasás később fejeződik be. A JSON.parse a már memóriában lévő szöveget szinkron módon dolgozza fel. Nagy fájlnál ez a feldolgozás is időigényes lehet.</p></details><a href="#tartalom">↑ Tartalom</a></article>
+<article id="p9"><small>MINIBANK / 09</small><h2>Hogyan lesz ebből backend?</h2><p>A böngésző vagy a Postman HTTP-kérést küld. A szerver megkapja a metódust, az útvonalat, a fejléceket és esetleg adatokat. Egy GET kérés itt egy számla adatait olvassa. A szerver válaszában státuszkód és JSON szöveg lesz. A kliens ezt objektummá alakítja.</p><h3>Egy működő mini szerver</h3><p>A http.createServer paramétere egy függvény, amely minden kérésnél lefut. A req a beérkezett kérés, a res a válasz felépítésére szolgál. A res.end lezárja a választ. A listen(0, ...) egy szabad helyi portot kér. A példa maga indítja a klienst, majd leállítja a szervert. Dockerre nincs szükséged.</p>
+<p>A fetch első awaitje után már van válaszobjektumod a státusszal és fejlécekkel. A válasz teljes törzse még érkezhet. A második await a törzs beolvasását és a JSON eredményt várja meg. A 404 is érvényes HTTP-válasz, ezért mindig vizsgáld meg a státuszt vagy az ok mezőt. Kapcsolati hibánál maga a fetch is elutasíthatja a Promise-t.</p>
+<p>A NestJS-ben a controller segít a kérést a megfelelő függvényhez irányítani. A service például lekérheti az egyenleget. Ha a service aszinkron eredményt ad vissza, a Nest meg tudja várni és elő tudja állítani belőle a HTTP-választ. A labor/transaction.ts fájlban keresd a get és account metódusokat.</p>
+<h3>Próbáld ki</h3><pre class="cmd">node node-alapok/09.cjs</pre>
+<pre>const http = require("node:http")
+const { once } = require("node:events")
+const { setTimeout: varj } = require("node:timers/promises")
+
+const szerver = http.createServer(async (req, res) => {
+  res.setHeader("Content-Type", "application/json; charset=utf-8")
+  if (req.method === "GET" &amp;&amp; req.url === "/accounts/A") {
+    await varj(150)
+    res.end(JSON.stringify({ id: "A", balance: 1200 }))
+  } else {
+    res.statusCode = 404
+    res.end(JSON.stringify({ error: "Nincs ilyen útvonal" }))
+  }
+})
+
+async function main() {
+  szerver.listen(0, "127.0.0.1")
+  await once(szerver, "listening")
+  try {
+    const cim = "http://127.0.0.1:" + szerver.address().port
+    for (const id of ["A", "B"]) {
+      const valasz = await fetch(cim + "/accounts/" + id)
+      const adat = await valasz.json()
+      console.log(valasz.status, valasz.ok, adat)
+    }
+  } finally {
+    szerver.close()
+  }
+}
+main().catch(console.error)</pre>
+<details><summary>Miért kap a második kérés 404-et, ha a szerver rendben fut?</summary><p>Csak az /accounts/A útvonalat kezeltük sikerrel. A B kérés is eljut a szerverig, és az else ágból kap választ.</p></details><a href="#tartalom">↑ Tartalom</a></article>
+<article id="p10"><small>MINIBANK / 10</small><h2>A saját pair függvényed élesben kipróbálva</h2><p>Ez a példa a feladat/01.ts fájlodból tölti be a pair függvényt. A próbaadatokat továbbra is helyben állítjuk elő. Az olvas függvény a te kódodban read néven érhető el. A tesztben másik függvény kerül ugyanide. A pair belsejéhez egyik esetben sem kell hozzányúlni.</p><h3>Olvasd végig a hívó szemével</h3><p>A main meghívja a pairt és átadja az olvas függvényt. A pair kétszer meghívja. Amíg a válaszok érkeznek, a main a közös eredményre vár. A <code>const [a, b]</code> a kapott tömbből két változót hoz létre. Az a az első, a b a második elem. Az összegzés ezen a ponton már két számmal dolgozik.</p>
+<p>Másodszor futtasd ugyanazt a parancsot a végére írt <code> --hiba</code> kapcsolóval. A process.argv tartalmazza a parancssori argumentumokat. A gyorsabb második kérés hibát dob, ezért a main nem jut el az összegzésig. A még futó első kérés közben befejeződhet.</p>
+<p>Most csak a node-alapok/10.cjs mintafájlban cseréld fel a 300 és a 80 értékeket. Előre tippeld meg a válaszok sorrendjét, majd futtasd a példát. Végül állítsd vissza a két számot. A következő kísérletben próbáld meg saját szavaiddal elmondani, hol van szükség awaitre, és hol elég egy Promise-t továbbadni.</p>
+<h3>Próbáld ki</h3><pre class="cmd">node -r ts-node/register node-alapok/10.cjs
+node -r ts-node/register node-alapok/10.cjs --hiba</pre>
+<pre>const { pair } = require("../feladat/01.ts")
+const { setTimeout: varj } = require("node:timers/promises")
+
+async function olvas(id) {
+  console.log("Kérés", id)
+  await varj(id === "ACC-001" ? 300 : 80)
+  if (process.argv.includes("--hiba") &amp;&amp; id === "ACC-002") {
+    throw new Error("A második számla nem elérhető")
+  }
+  console.log("Válasz", id)
+  return id === "ACC-001" ? 150000 : 50000
+}
+
+async function main() {
+  const [a, b] = await pair(olvas)
+  console.log("Összesen", a + b, "Ft")
+}
+main().catch(hiba => console.log("Nem számolható összeg:", hiba.message))</pre>
+<details><summary>Mi az a három dolog, amit az első napi teszt valójában ellenőriz?</summary><p>A két read hívásnak el kell indulnia az első várakozás előtt. A sikeres eredménynek a bemeneti sorrendet kell követnie. A hibának el kell jutnia a hívóig. A teszt nem mér időt. A késleltetett példa mutatja meg, miért hasznos ez a három tulajdonság.</p></details><a href="#tartalom">↑ Tartalom</a></article>
+</body></html>

@@ -1,0 +1,410 @@
+<!doctype html>
+<html lang="hu">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>HTTP labor · MiniBank</title>
+    <style>
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        background: #f3f6f3;
+        color: #143536;
+        font: 16px/1.53 system-ui;
+        margin: 0;
+      }
+      header {
+        background: #102f32;
+        color: white;
+      }
+      header div,
+      main {
+        max-width: 1220px;
+        margin: auto;
+        padding: 18px 4%;
+      }
+      header div,
+      .line {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        flex-wrap: wrap;
+      }
+      a {
+        color: inherit;
+      }
+      header a {
+        text-decoration: none;
+      }
+      header strong {
+        color: #a7f1cf;
+      }
+      h1 {
+        font-size: clamp(30px, 5vw, 46px);
+        letter-spacing: -0.05em;
+        line-height: 1.15;
+        margin: 15px 0 8px;
+      }
+      h2 {
+        font-size: 19px;
+        margin: 0 0 12px;
+      }
+      p {
+        margin: 8px 0 16px;
+      }
+      button,
+      input,
+      textarea,
+      select {
+        font: inherit;
+        border: 1px solid #c8d8d2;
+        border-radius: 9px;
+        padding: 9px 12px;
+        background: white;
+        color: inherit;
+        max-width: 100%;
+      }
+      button,
+      select,
+      summary {
+        cursor: pointer;
+      }
+      button:hover,
+      button[aria-pressed="true"] {
+        background: #def7e9;
+        border-color: #228465;
+      }
+      button:disabled {
+        opacity: 0.55;
+      }
+      button.primary {
+        color: white;
+        background: #09664e;
+        font-weight: 700;
+        border: 0;
+        padding: 12px 24px;
+      }
+      button.primary:hover {
+        background: #124139;
+      }
+      .grid {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 16px;
+        margin: 16px 0;
+      }
+      section,
+      details {
+        background: #fff;
+        border: 1px solid #d6e1db;
+        border-radius: 15px;
+        padding: 19px;
+        min-width: 0;
+      }
+      label {
+        display: block;
+        font-weight: 600;
+        margin: 9px 0;
+      }
+      select,
+      input,
+      textarea {
+        font-weight: 400;
+      }
+      input,
+      textarea,
+      pre,
+      #verb,
+      code {
+        font:
+          15px/1.6 Consolas,
+          monospace;
+      }
+      textarea,
+      select {
+        width: 100%;
+      }
+      textarea {
+        resize: vertical;
+        min-height: 110px;
+      }
+      pre {
+        white-space: pre-wrap;
+        overflow-wrap: anywhere;
+        background: #102f32;
+        color: #d4fce9;
+        padding: 16px;
+        border-radius: 10px;
+        overflow: auto;
+        max-height: 430px;
+      }
+      #preset {
+        display: flex;
+        gap: 7px;
+        flex-wrap: wrap;
+        margin: 20px 0 12px;
+      }
+      #preset button {
+        font-size: 14px;
+        font-weight: 600;
+      }
+      #verb {
+        width: 110px;
+        color: #09664e;
+        font-weight: bold;
+      }
+      #path {
+        flex: 1;
+        min-width: 145px;
+      }
+      #status,
+      #mode {
+        border-radius: 8px;
+        background: #d7f8e6;
+        color: #10563f;
+        padding: 5px 10px;
+        font-weight: bold;
+      }
+      #status.bad {
+        background: #ffeadf;
+        color: #992d0b;
+      }
+      #help,
+      #why {
+        background: #edf6f1;
+        padding: 13px;
+        border-radius: 10px;
+      }
+      small {
+        font-size: 14px;
+        color: #476463;
+      }
+      summary {
+        font-weight: 650;
+      }
+      table {
+        width: 100%;
+        border-collapse: collapse;
+      }
+      th,
+      td {
+        text-align: left;
+        padding: 7px;
+        border-bottom: 1px solid #dce5df;
+        overflow-wrap: anywhere;
+      }
+      #log button {
+        font-size: 14px;
+        margin: 3px;
+        overflow-wrap: anywhere;
+      }
+      details {
+        margin: 12px 0;
+      }
+      #state {
+        table-layout: fixed;
+      }
+      #state td:first-child {
+        width: 52px;
+      }
+      #reply {
+        min-height: 150px;
+      }
+      #mode {
+        font-size: 14px;
+      }
+      #send {
+        margin-top: 5px;
+      }
+      main {
+        padding-bottom: 70px;
+      }
+      @media (max-width: 780px) {
+        .grid {
+          grid-template-columns: 1fr;
+        }
+        .line {
+          gap: 7px;
+        }
+        section {
+          padding: 14px;
+        }
+        .primary {
+          width: 100%;
+        }
+        #preset {
+          flex-wrap: nowrap;
+          overflow-x: auto;
+          padding-bottom: 7px;
+        }
+        #preset button {
+          white-space: nowrap;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <div>
+        <a href="START.html#5"><strong>◈ MiniBank</strong>　 /　 05. REST API</a
+        ><span id="mode">Böngészős szimuláció</span>
+      </div>
+    </header>
+    <main>
+      <h1>HTTP gyakorlólabor</h1>
+      <p>
+        Válassz egy példát, módosítsd a kérést, majd küldd el. A mintában minden
+        ügyfél fiktív.
+      </p>
+      <div id="preset"></div>
+      <div class="grid">
+        <section>
+          <h2>1. Kérés <small> · Request</small></h2>
+          <p id="help"></p>
+          <div class="line">
+            <select id="verb" aria-label="Metódus">
+              <option>GET</option>
+              <option>POST</option>
+              <option>PUT</option>
+              <option>PATCH</option>
+              <option>DELETE</option></select
+            ><input id="path" aria-label="Útvonal" spellcheck="false" />
+          </div>
+          <p id="parts"></p>
+          <label
+            >Authorization · jogosultság<select id="token">
+              <option value="demo">Szerkesztő · Bearer demo</option>
+              <option value="reader">Olvasó · Bearer reader</option>
+              <option value="">Nincs token</option>
+            </select></label
+          >
+          <div id="edit">
+            <label
+              >Content-Type · a küldött adat formátuma<select id="type">
+                <option>application/json</option>
+                <option>text/plain</option>
+              </select></label
+            >
+            <label
+              >Body · JSON-adatok<textarea
+                spellcheck="false"
+                id="body"
+              ></textarea>
+            </label>
+          </div>
+          <p id="plain">Ennél a kérésnél nem küldünk törzset.</p>
+          <button class="primary" id="send">Kérés küldése</button>
+          <details open>
+            <summary>Így néz ki a kérés HTTP/1.1 formában</summary>
+            <pre id="wire"></pre>
+            <small
+              >A bemutató a fontos fejléceket mutatja. A böngésző továbbiakat is
+              hozzáadhat.</small
+            >
+          </details>
+        </section>
+        <section>
+          <div class="line">
+            <h2>2. Válasz <small> · Response</small></h2>
+            <span id="status" role="status">Küldésre vár</span>
+          </div>
+          <p id="why"></p>
+          <pre id="reply"></pre>
+          <small id="caption"></small>
+          <details>
+            <summary>Hogyan olvasd a választ?</summary>
+            <p>
+              Az első sorban a státuszkód látszik. A fejlécek a válasz
+              tulajdonságait írják le. Az üres sor után jön a törzs. A szögletes
+              zárójel listát, a kapcsos zárójel objektumot jelöl.
+            </p>
+            <p>
+              Az 5. feladatban a lookup eredményének status mezője a kód, a body
+              mezője a visszaküldendő adat. A feladat 404-nél null értéket kér.
+              A labor ilyenkor magyarázó üzenetet küld.
+            </p>
+          </details>
+          <div class="line">
+            <h2>Ügyfelek most</h2>
+            <button id="reset">Alaphelyzet</button>
+          </div>
+          <table id="state">
+            <thead>
+              <tr>
+                <th>ID</th>
+                <th>Név</th>
+                <th>Aktív</th>
+              </tr>
+            </thead>
+            <tbody id="rows"></tbody>
+          </table>
+          <small
+            >Kattints az azonosítóra egy GET kérés előkészítéséhez. Az adatok
+            csak memóriában élnek.</small
+          >
+        </section>
+      </div>
+      <section>
+        <h2>Előzmények</h2>
+        <div id="log"></div>
+        <small
+          >Az utolsó nyolc kérésből választhatsz. A kattintás visszatölti az
+          űrlapot, a küldést te indítod.</small
+        >
+      </section>
+      <details open>
+        <summary>Önálló próba · egy ügyfél útja</summary>
+        <ol>
+          <li>
+            Indulj alaphelyzetből. Kérd le a listát. Hány aktív ügyfél van?
+          </li>
+          <li>
+            A POST példával hozz létre egy ügyfelet. Keresd meg az új címet a
+            Location fejlécben.
+          </li>
+          <li>
+            Másold a címet egy GET kérésbe, majd PATCH segítségével állítsd az
+            active mezőt false értékre. Mi lett a névvel?
+          </li>
+          <li>
+            Próbáld meg ugyanezt PUT-tal, csak az active mezőt elküldve. Miért
+            kapsz 400-at?
+          </li>
+          <li>
+            Töröld az új ügyfelet, majd kérd le újra ugyanazt az azonosítót.
+          </li>
+        </ol>
+        <details>
+          <summary>Ellenőrzés</summary>
+          Két aktív ügyféllel indulsz. Az első új cím /api/users/4. PATCH esetén
+          megmarad a név. PUT-nál itt a name és az active is kell. A sikeres
+          DELETE 204-et ad, a következő GET 404-et.
+        </details>
+      </details>
+      <details>
+        <summary>Mi történik a háttérben?</summary>
+        <p>
+          A REST API erőforrásait útvonalakon éred el. Az /api/users a
+          gyűjtemény, az /api/users/1 egy ügyfél. A metódus a műveletet, a
+          kérdőjel utáni paraméterek a szűrést határozzák meg.
+        </p>
+        <p>
+          A privát tananyagoldal és a fájlból megnyitott változat a böngészőben
+          számol. Frissítéskor újraindul. A MiniBank mappában a
+          <code>node tananyag.cjs</code> parancs után a
+          <code>http://127.0.0.1:4173/REST.html</code> címen valódi
+          HTTP-forgalmat kapsz. Ott az F12 → Network panelen is megjelennek a
+          kérések. A helyi folyamat újraindítása törli a demó adatait.
+        </p>
+        <p>
+          A tokenek csak tanulási példák. Valódi ügyféladatot vagy jelszót ne
+          adj meg.
+        </p>
+      </details>
+    </main>
+    <script src="rest-api.js"></script>
+    <script src="rest-ui.js"></script>
+  </body>
+</html>

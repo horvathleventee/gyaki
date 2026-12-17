@@ -1,0 +1,10 @@
+# MiniBank laptopról
+
+1. Jelentkezz be a GitHubra. Nyisd meg a [saját Codespaces listádat](https://github.com/codespaces). Ha már van MiniBank környezeted, ugyanazt indítsd újra. Első alkalommal [itt hozhatsz létre egyet](https://codespaces.new/horvathleventee/gyaki). Ellenőrizd az elérhető keretet, mert a számítási idő és a tárhely díjköteles lehet.
+2. Várd meg a telepítést. A Ports panelen a 4173-as port privát linkje nyitja a leckéket. Ha hiányzik, futtasd a `node tananyag.cjs` parancsot. A tananyag helyi haladása a böngészőhöz és a címhez kötött. A Mentés fájlba és Betöltés gombokkal viheted át a jegyzeteket és pipákat, a forráskódot külön kezeli a Git.
+3. Nyisd meg a feladat/02.ts fájlt. Mentés után a Terminal → New Terminal ablakban futtasd az `npm test -- 2` parancsot. Az 1. napi kész megoldásod ellenőrzése `npm test -- 1`. A tananyagban szereplő Windows parancsok közül az npm.cmd helyett itt npm kell. A terminál már a projektben indul, az útvonalváltást hagyd ki.
+4. A 8. naptól a Docker-laborhoz `npm run up`, majd két terminálban `npm run bank:demo` és `npm run notify:demo`. A LABOR.md PowerShell példái Windowshoz készültek. Linuxon a két Node folyamat leállítása után az `npm run proba` automatikusan indítja és teszteli a demót. A portokat tartsd privátan. Végül `npm run stop`.
+5. Gépcsere előtt a Source Control panelen csak a saját módosított feladataidat jelöld ki (+), majd Commit és Sync Changes. A [teszteket itt látod](https://github.com/horvathleventee/gyaki/actions). Másik gépen a helyi MiniBank mappában `git pull --ff-only` frissít, ha nincs ütköző saját változtatás. A még fel nem töltött munka csak az adott környezetben marad.
+6. Munka után a Codespaces listában a Stop codespace művelettel állítsd le a környezetet. A fájlok csak a környezet megőrzési idejéig maradnak ott. Rendszeresen töltsd fel a megoldásaidat.
+
+Ha a Codespaces nem elérhető, GitHubon Code → Download ZIP, kicsomagolás után a START.html közvetlenül olvasható. Helyi fejlesztéshez Node és npm ci szükséges. A ZIP nem szinkronizál.

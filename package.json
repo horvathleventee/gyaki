@@ -1,0 +1,43 @@
+{
+  "name": "minibank",
+  "version": "1.0.0",
+  "description": "",
+  "main": "index.js",
+  "scripts": {
+    "test": "node check.cjs own",
+    "minta": "node check.cjs demo",
+    "sql": "node sql.cjs",
+    "up": "docker compose up -d --wait",
+    "stop": "docker compose stop",
+    "proba": "node labor/proba.cjs",
+    "bank": "ts-node labor/transaction.ts",
+    "bank:demo": "ts-node labor/transaction.ts demo",
+    "notify": "ts-node labor/notification.ts",
+    "notify:demo": "ts-node labor/notification.ts demo",
+    "emit": "ts-node labor/emit.ts",
+    "watch": "ts-node labor/watch.ts",
+    "pelda": "node pelda.cjs"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "commonjs",
+  "dependencies": {
+    "@electric-sql/pglite": "^0.6.3",
+    "@nestjs/common": "^11.2.14",
+    "@nestjs/core": "^11.2.14",
+    "@nestjs/platform-express": "^11.2.14",
+    "@types/node": "^24.19.5",
+    "@types/pg": "^8.23.1",
+    "graphql": "^16.15.0",
+    "jest": "^30.5.2",
+    "kafkajs": "^2.2.4",
+    "pg": "^8.23.1",
+    "prettier": "^3.10.3",
+    "reflect-metadata": "^0.2.2",
+    "rxjs": "^7.8.2",
+    "ts-node": "^10.9.2",
+    "typescript": "^5.9.3"
+  },
+  "private": true
+}

@@ -1,0 +1,373 @@
+<!doctype html>
+<html lang="hu">
+  <meta charset="utf-8" /><meta
+    name="viewport"
+    content="width=device-width,initial-scale=1"
+  /><title>MiniBank • Backend műhely</title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      margin: 0;
+      background: #f5f6f1;
+      color: #182f31;
+      font: 17px/1.65 system-ui;
+    }
+    aside {
+      background: #102e31;
+      color: white;
+      padding: 28px 20px;
+      position: fixed;
+      inset: 0 auto 0 0;
+      width: 310px;
+      overflow: auto;
+    }
+    main {
+      margin-left: 310px;
+      padding: 48px clamp(24px, 6vw, 104px);
+      max-width: 1120px;
+    }
+    button,
+    a {
+      font: inherit;
+      cursor: pointer;
+      color: #00675a;
+    }
+    button {
+      background: #b4f3cd;
+      border: 0;
+      border-radius: 8px;
+      padding: 10px 15px;
+      font-weight: 650;
+    }
+    nav a {
+      display: block;
+      color: #cedddb;
+      font-size: 14px;
+      text-decoration: none;
+      padding: 9px;
+      border-radius: 6px;
+    }
+    nav a.on {
+      background: #b4f3cd;
+      color: #102e31;
+    }
+    small {
+      display: block;
+      text-transform: uppercase;
+      letter-spacing: 2px;
+      font: bold 12px monospace;
+      color: #12796c;
+      margin: 24px 0 8px;
+    }
+    aside small {
+      color: #93c7b9;
+    }
+    progress {
+      width: 100%;
+      accent-color: #91efbb;
+    }
+    h1 {
+      font-size: clamp(32px, 4vw, 50px);
+      line-height: 1.12;
+      letter-spacing: -1.6px;
+      margin: 12px 0 26px;
+    }
+    h2 {
+      font-size: 21px;
+      margin: 26px 0 8px;
+    }
+    pre {
+      background: #102e31;
+      color: #c5f8dd;
+      border-radius: 10px;
+      padding: 20px;
+      overflow: auto;
+      font:
+        15px/1.6 Consolas,
+        monospace;
+    }
+    section,
+    details {
+      background: white;
+      border: 1px solid #d5dfd9;
+      padding: 16px 21px;
+      border-radius: 10px;
+      margin: 14px 0;
+    }
+    summary {
+      cursor: pointer;
+      font-weight: 650;
+    }
+    textarea {
+      width: 100%;
+      font: inherit;
+      padding: 12px;
+      border: 1px solid #acc6bd;
+      border-radius: 8px;
+    }
+    footer {
+      display: flex;
+      justify-content: space-between;
+      margin: 20px 0;
+      gap: 8px;
+      align-items: center;
+    }
+    b.logo {
+      font-size: 26px;
+    }
+    @media (max-width: 800px) {
+      aside {
+        position: static;
+        width: auto;
+        padding: 16px;
+      }
+      nav {
+        max-height: 160px;
+        overflow: auto;
+      }
+      main {
+        margin: 0;
+        padding: 20px;
+      }
+    }
+    code { background:#e2ede6; padding:2px 4px; border-radius:4px }
+    li { margin-bottom:10px }
+    button:disabled {opacity:.55}
+    #timeline {white-space:pre-wrap}
+  </style>
+  <aside>
+    <b class="logo">◈ MiniBank</b>　 Node.js<br /><span id="count"></span
+    ><progress max="15" id="bar"></progress>
+    <nav id="menu"></nav>
+  </aside>
+  <main id="lesson"></main>
+  <script src="rahangolas.js"></script>
+  <script>
+    const days = [
+      [
+        "Node.js és az eseményhurok",
+        "Mikor látszik az egyenleg?",
+        "A Node a JavaScript utasításait egy szálon futtatja. Amíg az adatbázis válaszára vársz, más kérések is haladhatnak. Egy async függvény mindig Promise-t ad. Az await az adott függvény folytatását halasztja el. A hosszú, szinkron számítás viszont a többi kérést is feltartja.",
+        "A két számla olvasása független. Hívd meg mindkét read függvényt még az első eredmény bevárása előtt. A pair a bemenet sorrendjében adja vissza az egyenlegeket. A hibát engedd tovább. Írd ki külön a hívás és a befejezés idejét.",
+        "A Promise.all tömböt vár. A függvényhívás indítja az olvasást.",
+        "Mi történik, ha a második kérés hamarabb végez?",
+        "A Promise.all a bemeneti sorrendet tartja. Egy elutasításkor hibát jelez, a többi műveletet nem állítja le.",
+      ],
+      [
+        "TypeScript és DTO",
+        "Mit bízhatsz a fordítóra?",
+        "A DTO a kérésben utazó adatok alakját írja le. Az interface fordításkor segít, futáskor eltűnik. Külső adatnál indulj unknown típusból, majd typeof ellenőrzéssel szűkíts. A Promise<number> generikus típusban a number a sikeres eredmény típusa.",
+        "Írd meg az amount típusőrt. Csak 1 és 1 000 000 közötti egész forintot fogadj el, a határokat is beleértve. Próbáld ki számmal, szöveggel és null értékkel. Készíts külön TransferDto típust a 12. napi bemenethez.",
+        "A Number.isInteger önmagában nem szűkíti az unknown típust.",
+        "Miért veszélyes a body as TransferDto?",
+        "A típusállítás nem ellenőrzi a JSON tartalmát. A kliens küldhet például szöveget összegként.",
+      ],
+      [
+        "SQL • SELECT és WHERE",
+        "Melyik számlán maradt pénz?",
+        "A bank.sql fájl az induló adatokat tartalmazza. A sor egy számla, az oszlop egy tulajdonság. Az id egyedi elsődleges kulcs. A SELECT után válaszd ki az oszlopokat, FROM után a táblát. A WHERE soronként szűr. Az ORDER BY balance DESC a legnagyobb összeget teszi előre.",
+        "Az accounts táblából kérd le az id és balance mezőt a pozitív egyenlegekre, csökkenő összeg szerint. Futtasd az npm.cmd run sql -- 3 parancsot. Utána próbáld ki LIMIT 1-gyel, majd állítsd vissza a két sort.",
+        "Az egyenleg számtípusú. A nulla kizárásához szigorú reláció kell.",
+        "Miért kell rendezni, mielőtt az első sort választod?",
+        "Rendezés nélkül az SQL nem ígér meghatározott sorrendet. Egyenlő összegnél második kulcs lehet az id.",
+      ],
+      [
+        "SQL • LIKE és időablak",
+        "Miért hiányzik egy albérleti tétel?",
+        "A LIKE mintában a % tetszőleges számú karaktert, az _ pontosan egyet helyettesít. PostgreSQL-ben az ILIKE kis- és nagybetűtől függetlenül keres. A NULL ismeretlen érték, ellenőrzése IS NULL. Az AND erősebben köt az OR-nál. A feltételeket csoportosítsd zárójellel.",
+        "A transfers táblában keresd a bárhol albérlet szót tartalmazó description értékeket, kis- és nagybetűtől függetlenül. Csak az id kell növekvően. Extra feladatként keresd az elmúlt 7 nap 100 000 Ft feletti FAILED tételeit. A friss mintában csak TX-2 jó. Dev kapcsolaton kizárólag engedélyezett olvasást végezz, ellenőrizd a szervert és az adatbázis nevét.",
+        "Tegyél százalékjelet a szó mindkét oldalára. Időszűréshez használd a now() - interval '7 days' kifejezést.",
+        "Miért marad ki TX-3 az extra feladatból?",
+        "Pontosan 100 000 Ft, így a > feltétel hamis. A közleménye is NULL.",
+      ],
+      [
+        "REST és HTTP",
+        "Mit lát az API ügyfele?",
+        "GET /accounts/ACC-001 egy erőforrást kér le. Az útvonal azonosít, a ?status=FAILED szűrhet. A fejléc metaadatot visz, a POST törzsében JSON érkezhet. A 201 létrehozást, 400 hibás bemenetet, 404 hiányzó erőforrást, 409 állapotütközést jelez.",
+        "Készíts lookup függvényt. Találatnál {status:200,body:számla}, hiánynál {status:404,body:null} legyen az eredmény. A 12. napon hasonlítsd össze a valódi HTTP-válasszal. Rajzold fel a kliens, controller és adatbázis közötti utat.",
+        "Az Array.find az első találatot vagy undefined értéket ad.",
+        "Mi a különbség a PATCH és a PUT között?",
+        "A PATCH részleges változtatást írhat le. A PUT a megadott erőforrás kívánt teljes állapotát küldi.",
+      ],
+      [
+        "NestJS és függőségek",
+        "Ki végzi a számítást?",
+        "A @Module összeköti a vezérlőket és a szolgáltatókat. A @Controller fogadja a HTTP-kérést. Az @Injectable osztályt a Nest példányosíthatja és konstruktoron át átadhatja. A middleware a kérés útjának elején például naplózhat. Az üzleti szabályt külön osztályban könnyű tesztelni.",
+        "Írd meg a Ledger.debit metódust. Pozitív egész terhelést vonj le, elégtelen fedezetnél vagy hibás összegnél dobj hibát. Ezután nézd meg a labor/transaction.ts Controller és Module dekorátorait. Keresd meg, hol kapja meg a controller a szolgáltatást.",
+        "A nulla maradvány megengedett. A throw után nem fut tovább a függvény.",
+        "Hogyan tesztelnél valódi adatbázis nélkül?",
+        "A konstruktoron át egy azonos felületű tesztpéldányt adhatsz be.",
+      ],
+      [
+        "GraphQL",
+        "Hogyan kérsz csak két mezőt?",
+        "A séma felsorolja az elérhető műveleteket és típusokat. A Query olvasás, a Mutation módosítás belépési pontja. A resolver állítja elő egy mező értékét. Az ID! kötelező azonosító. A változókat külön JSON objektumban adod át. A HTTP 200 mellett az errors tömböt is nézd meg.",
+        "Adj vissza egy GraphQL szöveget. A Get nevű query $id: ID! változóval kérje le az account(id: ...) mezőből kizárólag az id és balance mezőt. Az ellenőrző valódi sémán futtatja. Próbálj hibás mezőnevet is. A laborban írj mutationt a transfer művelethez.",
+        "A változó neve előtt mindkét helyen $ jel kell. A mezőket kapcsos zárójel fogja össze.",
+        "Miért kérhet két kliens eltérő választ ugyanarról a végpontról?",
+        "A kliens a sémán belül maga választja ki a visszaadott mezőket.",
+      ],
+      [
+        "SOAP és Docker",
+        "Hogyan olvasol XML-hibát?",
+        "A SOAP üzenetet az Envelope határolja. A Header opcionális, a Body tartalmazza a műveletet vagy a Fault hibát. A prefix egy XML-névtérre mutat. A WSDL leírhatja a műveleteket és üzeneteket. A Docker image a futtatás sablonja, a konténer annak példánya, a volume tartós adatot tárol.",
+        "Nyisd meg a pelda.xml fájlt. Töltsd ki a négy választ sorrendben. Mi a művelet neve prefix nélkül? Mi a számlaazonosító? Mi a SOAP hibaelem neve? Melyik gépi port tartozik a compose.yaml fájlban a PostgreSQL-hez? Futtasd az npm.cmd run up, majd a docker compose ps parancsot.",
+        "A portpárban a gazdagép portja a konténerport előtt áll.",
+        "Miért más a Kafka címe a UI és a Node számára?",
+        "A UI konténer a belső hálózaton kafka:9092 címet használ. A gépen futó Node a 127.0.0.1:19092 portot éri el.",
+      ],
+      [
+        "Kafka • producer",
+        "Mi történt az átutalással?",
+        "A producer, más néven emitter, rekordot ír egy topicba. A broker tárolja azt. A topic partíciókra oszlik. Az azonos kulcs változatlan partíciószám és azonos kulcselosztó mellett rendszerint ugyanoda kerül. A sorrend partíción belül értelmezhető. A sikeres küldés önmagában nem igazolja az értesítés létrejöttét.",
+        "Készíts KafkaJS rekordot. A key legyen a transferId. A value a teljes esemény JSON szövege legyen. Vizsgáld meg a labor/shared.ts fájlban a topic létrehozását. Indítsd el az infrastruktúrát, majd npm.cmd run emit és a UI Topics nézetében keresd meg a rekordot.",
+        "A value előállításához használj JSON.stringify hívást.",
+        "Miért jó külön eventId és transferId?",
+        "Egy átutaláshoz több üzleti esemény tartozhat. Az eventId egy konkrét esemény ismétlését azonosítja.",
+      ],
+      [
+        "Kafka • consumer",
+        "Mit tegyél hibás üzenettel?",
+        "A consumer feliratkozik egy topicra. A message.value lehet Buffer vagy null. A JSON.parse hibát dobhat, és az érvényes JSON alakja is eltérhet a szerződéstől. A hibás adatot külön kell kezelni az átmeneti adatbázishibától.",
+        "Írd meg a dekódolót. Két nem üres szöveges mezőt várunk, eventId és transferId néven. Hibás vagy hiányzó adatnál null legyen az eredmény. A laborban indítsd az npm.cmd run notify:demo parancsot, egy másik terminálban az emit parancsot. Nézd meg a GET /notifications választ a 3002-es porton.",
+        "A JSON.parse legyen try blokkban. A null is lehet érvényes JSON.",
+        "Érdemes egy hibás JSON-t változtatás nélkül folyamatosan újrapróbálni?",
+        "Nem javul meg magától. A labor naplózza és kihagyja. Külön hibásüzenet-topic esetén később kivizsgálható.",
+      ],
+      [
+        "Kafka • offset és csoport",
+        "Hol folytatódik az olvasás?",
+        "Az offset egy partíció pozíciója. A mentett offset a következő olvasandó helyet jelöli. A log vége is a következő pozíció. A különbségük a lag. Egy csoporton belül egy partíció egyszerre egy taghoz tartozik. Tagságváltozáskor újraosztás történhet. Másik csoport önállóan olvas. A retention az olvasástól függetlenül korlátozza a megőrzést.",
+        "Számold ki a teljes lemaradást a [vég, mentett] párokból. A laborban állítsd le a fogyasztót Ctrl+C-vel, küldj három eseményt, majd indítsd újra. Figyeld a Consumers nézetet. Második terminálban futtasd az npm.cmd run watch -- notify-lab, majd a watch -- audit parancsot. Küldj új eseményeket.",
+        "Az egyes különbségeket add össze. A feladat érvényes, már inicializált offseteket feltételez.",
+        "Három partíció és négy azonos csoportú fogyasztó mellett hányan kaphatnak egyszerre partíciót?",
+        "Legfeljebb hárman. A watch csak naplóz, ezért a közös csoportos próbánál saját teszteseményeket használj.",
+      ],
+      [
+        "Transaction Service",
+        "Hogyan marad meg a teljes összeg?",
+        "A BEGIN és COMMIT közötti műveletek együtt lépnek életbe. Hiba esetén ROLLBACK kell ugyanazon a kapcsolaton. A labor mindkét sort id szerint zárolja, így két párhuzamos terhelés nem használja fel ugyanazt a fedezetet. Az összeg egész forint.",
+        "Valósítsd meg a move függvényt. A visszatérési érték [új küldő, új fogadó]. Használd a 2. és 6. napi szabályokat. Saját számlára és hibás összeggel tilos utalni. Indítsd az npm.cmd run bank parancsot. A laborleírás alapján küldj átutalást és ellenőrizd mindkét egyenleget.",
+        "A Ledger.debit visszaadja a küldő új egyenlegét. A fogadó ugyanennyivel gyarapodik, amennyivel a küldő csökken.",
+        "Mi történhet a COMMIT után?",
+        "Ha a Kafka-küldés meghiúsul, a pénzmozgás már megtörtént. A kérést vakon megismételve újabb átutalás keletkezhet.",
+      ],
+      [
+        "Notification Service",
+        "Mikor tekinthető mentettnek az esemény?",
+        "A második folyamat saját adatbázist használ. A consumer az eseményből értesítést készít. A feldolgozás végét az aszinkron mentés után jelezd. Ha túl korán térsz vissza, az offset mentése megelőzheti a tényleges munkát.",
+        "Kösd össze a 10. napi dekódolót a save függvénnyel. Hibás adatnál adj vissza false értéket. Érvényesnél add vissza a save eredményét, a mentési hibát hagyd továbbterjedni. Kövesd a labor/notification.ts hívásait. Futtasd a notify:demo változatot saját próbához.",
+        "Async függvényben a return save(...) átveszi a Promise eredményét.",
+        "Miért rossz a teljes feldolgozást egy üres catch blokkba tenni?",
+        "A mentési hiba láthatatlanná válna, és a fogyasztó sikeresnek tekinthetné a rekordot.",
+      ],
+      [
+        "Idempotencia és újrapróbálás",
+        "Miért érkezett két értesítés?",
+        "Mentés után, offset commit előtt leállhat a folyamat. Újraolvasáskor ugyanaz az eventId érkezik. A notify.sql elsődleges kulcsa védi a táblát. Az INSERT ... ON CONFLICT DO NOTHING egyetlen adatbázis-műveletben oldja meg az ütközést. A külső SMS-küldéshez külön védelem kellene.",
+        "Írj paraméterezett PostgreSQL INSERT utasítást a notifications táblához. Az event_id értéke $1, a transfer_id értéke $2. Ismételt event_id esetén hagyd változatlanul a sort. Indítsd a notify parancsot, majd kétszer az npm.cmd run emit -- fix-14 parancsot. Ellenőrizd a sorok számát.",
+        "Az ütközési cél az event_id oszlop. A próbát új azonosítóval ismételd meg.",
+        "Mikor segíthet a retry?",
+        "Rövid kapcsolatkimaradáskor. Korlátozd a próbák számát és növeld köztük a várakozást. A labor az adatbázishibát továbbadja.",
+      ],
+      [
+        "Zárófeladat",
+        "Eltűnt az értesítés?",
+        "A hibakereséshez gyűjts egymáshoz kapcsolható bizonyítékokat. Az átutalás id-ja megjelenik az API-válaszban, a transfers sorban, a Kafka-kulcsban és a notifications.transfer_id mezőben. A naplóban elég az azonosító. Ne használj valódi ügyféladatot.",
+        "Készíts diagnózist az első hiányzó lépés alapján. Ha nincs könyvelés, adj DB választ. Ha nincs esemény, KAFKA, ha nincs értesítés, CONSUMER, egyébként OK legyen. Utána futtasd a két saját service-t és oldd meg a LABOR.md négy hibajegyét. Írd le a vizsgálatod eredményét a naplóba.",
+        "A sorrend számít. A leállított fogyasztó mellett először SQL-ben és a topicban keress.",
+        "Biztosan hibás a consumer, ha az API után azonnal üres a lista?",
+        "Az aszinkron feldolgozás időt igényel. Vizsgáld meg a lemaradást, a csoportot és a naplókat is.",
+      ],
+    ];
+    const examples = [
+      "console.log('A')\nPromise.resolve().then(() => console.log('B'))\nconsole.log('C')\n// Tippelj, majd futtasd. A C B lesz a sorrend.",
+      'interface TransferDto {\n  from: string\n  to: string\n  amount: number\n  description?: string\n}\nconst input: unknown = "25000"\nconsole.log(typeof input)',
+      "SELECT id, balance FROM accounts\nWHERE id = 'ACC-002' LIMIT 1;\n-- ACC-002 | 50000",
+      "SELECT id FROM transfers\nWHERE status IN ('PENDING','FAILED')\nAND description LIKE 'A%';\n-- TX-4",
+      'GET /accounts/ACC-001 HTTP/1.1\nHost: 127.0.0.1:3001\nAccept: application/json\n\nHTTP/1.1 200 OK\n{"id":"ACC-001","balance":150000}',
+      "@Injectable()\nclass Rate { value() { return 5 } }\n\n@Controller()\nclass Rates {\n  constructor(private rate: Rate) {}\n  @Get('rate') get() { return this.rate.value() }\n}",
+      'query History {\n  transfers { id status description }\n}\n\n# Változók a Get művelethez külön JSON mezőben\n# {"id":"ACC-001"}',
+      "docker compose ps\ndocker compose logs --tail 20 db\ndocker compose logs --tail 20 kafka",
+      'await producer.send({\n  topic: \'transaction.completed\',\n  messages: [{key:\'T1\',value:\'{"eventId":"E1","transferId":"T1"}\'}]\n})',
+      "await consumer.subscribe({\n  topic: 'transaction.completed', fromBeginning: true\n})\n// A fromBeginning akkor számít, ha nincs érvényes mentett pozíció.",
+      "P0  rekordok 0 1 2 3 4   vég 5   mentett 3   hátra 2\nP1  rekordok 0 1 2       vég 3   mentett 3   hátra 0",
+      "BEGIN;\nSELECT id,balance FROM accounts\nWHERE id IN ('ACC-001','ACC-002') ORDER BY id FOR UPDATE;\nROLLBACK; -- a próba elengedi a zárolást",
+      "const save = async event => {\n  console.log(event.transferId)\n  return true\n}",
+      "// A paramétereket külön kapja a driver\nawait db.query(insert, [event.eventId, event.transferId])",
+      "GET /transactions\n→ transfers.id\n→ transaction.completed kulcsa\n→ notifications.transfer_id\n→ GET /notifications",
+    ];
+    const $ = (id) => document.getElementById(id);
+    const num = (n) => String(n).padStart(2, "0");
+    const key = (n) => "minibank-v1-" + n;
+    function render() {
+      const n = Math.min(
+        15,
+        Math.max(1, parseInt(location.hash.slice(1)) || 1),
+      );
+      let done = 0;
+      $("menu").innerHTML = days
+        .map(([title], i) => {
+          let ok = localStorage.getItem(key(i + 1));
+          if (ok) done++;
+          return (
+            (i % 5 ? "" : "<small>" + (1 + i / 5) + ". hét</small>") +
+            '<a class="' +
+            (n === i + 1 ? "on" : "") +
+            '" href="#' +
+            (i + 1) +
+            '">' +
+            (ok ? "✓" : num(i + 1)) +
+            "　" +
+            title +
+            "</a>"
+          );
+        })
+        .join("");
+      $("count").textContent = done + " / 15 nap kész";
+      $("bar").value = done;
+      const [title, q, info, task, hint, quiz, answer] = days[n - 1];
+      let file = num(n) + ([3, 4, 14].includes(n) ? ".sql" : ".ts");
+      $("lesson").innerHTML = `
+<a href="README.md">Indulás</a>　<a href="LABOR.md">Labor és hibajegyek</a>　<a href="megoldas/PLUSZ.md">Extra megoldások</a>
+<small>${num(n)}. nap　 /　 ${title}　 /　 90–120 perc</small>
+<h1>${q}</h1>
+${n===5?'<section><a href="REST.html"><b>HTTP gyakorlólabor megnyitása</b></a><br>Küldj GET, POST, PUT, PATCH és DELETE kéréseket, majd nézd meg a válaszokat és az ügyféllistát.</section>':''}
+<details><summary>Tanulás másik gépen · mentés és betöltés</summary>
+<p>A pipák és jegyzetek ebben a böngészőben maradnak. Gépcsere előtt mentsd le őket, majd a másik gépen töltsd be a fájlt. A feladatok kódját a GitHubon külön kell menteni.</p>
+<button id="backup">Mentés fájlba</button> <label>Betöltés <input type="file" id="restore" accept=".json"></label>
+<p><a href="https://github.com/codespaces">Saját Codespaces</a> · <a href="https://github.com/horvathleventee/gyaki/blob/main/LAPTOP.md">Laptopos útmutató</a></p></details>
+${n===1?'<section><a href="Alapok.html"><b>0. nap · Kezdjük az alapoknál</b></a><br>Az első kiírástól a pair függvényig, 15 kipróbálható példával és kvízzel.</section>':''}
+<section><b><a href="NodeJS.html">Node.js az első függvényedtől a szerverig</a></b><br>10 fejezet és 10 futtatható példa · <a href="NodeJS.html#p3">async és await</a> · <a href="NodeJS.html#p10">A saját pair függvényed kipróbálása</a></section>
+${n === 1 ? "<section><b>Első lépés</b><br>Nyisd meg a MiniBank mappát a VS Code-ban, majd a Terminal → New Terminal menüt. A csomagok már telepítve vannak. A feladat fájljában a TODO helyére írd a megoldásod. Mentsd el, majd futtasd a lent látható ellenőrzést. Docker a 8. naptól kell.</section>" : ""}
+${warmup(n)}
+<details><summary>Háttér és további példa</summary><p>${info}</p><pre id="example"></pre></details>
+<h2>Mai feladat · feladat/${file}</h2>${n===1?'Kérd le a read segítségével az ACC-001 és ACC-002 egyenlegét. Indítsd el mindkét kérést az első várakozás előtt. Add vissza a két számot ebben a sorrendben, és engedd tovább a hibákat.':task}
+<pre>npm.cmd test -- ${n}</pre>
+<details><summary>Kérek egy tippet</summary>${hint}</details>
+<details><summary>Önellenőrzés · ${quiz}</summary>${answer}</details>
+<details><summary>Megoldókulcs megnyitása</summary>A saját próbád után hasonlítsd össze a fájlokat a szerkesztőben. A minta helye <b>megoldas/${file}</b>.<pre>npm.cmd run minta -- ${n}</pre></details>
+<h2>Saját jegyzet</h2><textarea rows="4" id="note" placeholder="Mit próbáltam ki? Mi okozott hibát?"></textarea>
+<small>Automatikus mentés ebben a böngészőben</small>
+<footer><button id="mark">${localStorage.getItem(key(n)) ? "Jelölés visszavonása" : "Késznek jelölöm"}</button>${n < 15 ? '<a href="#' + (n + 1) + '">Következő nap →</a>' : '<a href="#1">Ismétlés ↗</a>'}</footer>`;
+      if(n===1) wireDemo()
+      $("example").textContent = examples[n - 1];
+      $("note").value = localStorage.getItem("note" + key(n)) || "";
+      $("note").oninput = (e) =>
+        localStorage.setItem("note" + key(n), e.target.value);
+      $("mark").onclick = () => {
+        if (localStorage.getItem(key(n))) localStorage.removeItem(key(n));
+        else localStorage.setItem(key(n), "1");
+        render();
+      };
+    }
+    onhashchange = () => {
+      render();
+      scrollTo(0, 0);
+    };
+    render();
+  </script>
+  <script src="haladas.js"></script>
+</html>

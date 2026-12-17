@@ -1,0 +1,10 @@
+{
+  "name": "MiniBank",
+  "image": "mcr.microsoft.com/devcontainers/javascript-node:1-24-bookworm",
+  "features": {"ghcr.io/devcontainers/features/docker-in-docker:2": {}},
+  "postCreateCommand": "npm ci && npm run minta",
+  "postStartCommand": "nohup node tananyag.cjs > /tmp/minibank-lecke.log 2>&1 &",
+  "forwardPorts": [4173],
+  "portsAttributes": {"4173":{"label":"MiniBank tananyag","onAutoForward":"notify"}},
+  "customizations": {"codespaces":{"openFiles":["LAPTOP.md","feladat/01.ts"]}}
+}

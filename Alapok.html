@@ -1,0 +1,314 @@
+<!doctype html>
+<html lang="hu"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>0. nap · Programozási alapok | MiniBank</title>
+<style>
+*{box-sizing:border-box}body{margin:0;color:#153837;background:#f6f7f2;font:17px/1.68 system-ui}main{max-width:820px;margin:auto;padding:28px clamp(16px,5vw,56px) 100px}a{color:#00634f;text-underline-offset:4px}h1,h2{line-height:1.13;letter-spacing:-.03em}h1{font-size:clamp(34px,6vw,54px);margin:15px 0}h2{font-size:32px}small{font:bold 14px monospace;letter-spacing:1px;color:#00705b}article{border-top:1px solid #bdcdc6;margin-top:50px;padding-top:26px}pre{padding:18px;background:#112f32;color:#e3ffea;overflow:auto;line-height:1.6;border-radius:12px;font-size:15px}pre.cmd{background:#d4f4e3;color:#123535;white-space:pre-wrap;overflow-wrap:anywhere}nav,section,details{background:white;border:1px solid #d5dfd9;padding:18px;border-radius:12px;margin:18px 0}summary{cursor:pointer;font-weight:bold}nav a{display:block;padding:4px}button{background:#e8f4ec;border:1px solid #abcbbd;color:#143e37;padding:10px 14px;margin:4px;border-radius:8px;cursor:pointer;font:inherit}button:hover,button[aria-pressed=true]{background:#163d3b;color:white}output{display:block;margin:10px 0}article p:last-of-type{overflow-wrap:anywhere}
+</style></head><body><main>
+<a href="START.html#1">← MiniBank</a>　<a href="NodeJS.html">Node.js útmutató →</a>
+<p><small>0. NAP　 /　 JAVASCRIPT ÉS TYPESCRIPT</small></p>
+<h1>Az első sortól a saját függvényedig</h1>
+<p>Ha a <b>read: (id: string) =&gt; Promise&lt;number&gt;</b> sorban még összefolynak a jelek, kezdd itt. Ugyanezt a sort a végén darabonként olvassuk el.</p>
+<section><b>Hogyan gyakorolj?</b>
+<ol><li>Először csak olvasd el a kódot, és próbáld megjósolni a kimenetet. Válassz egy választ. A gombok visszajelzést adnak, újra próbálkozhatsz.</li>
+<li>Nyisd le az eredményt. Az oldalon az eredeti fájlok futásakor kapott kimenetet látod.</li>
+<li>Ha kísérleteznél, nyisd meg a MiniBank mappát a VS Code-ban. A bal oldalon az <b>alapok</b> mappában kattints a példafájlra. A sötét mező kódja már benne van.</li>
+<li>A Terminal → New Terminal menüben nyiss PowerShellt. Egyszer lépj be a projektbe.</li></ol>
+<pre class="cmd">Set-Location 'D:\bank gyakorló\gyaki'</pre>
+<p>A világoszöld sorokat a terminálba írd. A fájl módosítása után ments Ctrl+S-sel, majd ismételd meg a parancsot a felfelé nyíllal és az Enterrel. Az új eredményt a terminálban látod. A .cjs itt JavaScript, a .ts TypeScript. Az utolsó három példánál a hosszabb parancs betölti a TypeScript futtatásához szükséges segédprogramot.</p></section>
+<nav id="lista"><b>Három rövid tanulási alkalomra bontva</b>
+<p><small>I. ÉRTÉKEK ÉS DÖNTÉSEK</small></p><a href="#p1">1. Az első sor</a>
+<a href="#p2">2. Szám vagy szöveg?</a>
+<a href="#p3">3. Változók és értékadás</a>
+<a href="#p4">4. Műveletek és sorrend</a>
+<a href="#p5">5. Feltételek és döntések</a>
+<p><small>II. ADATOK ÉS FÜGGVÉNYEK</small></p><a href="#p6">6. Tömbök és az első elem</a>
+<a href="#p7">7. Objektumok és hiányzó adatok</a>
+<a href="#p8">8. Ciklusok és összegzés</a>
+<a href="#p9">9. Függvény, paraméter, visszatérés</a>
+<a href="#p10">10. Hatókör és hibák</a>
+<p><small>III. A PAIR FELÉ</small></p><a href="#p11">11. Nyílfüggvény és átadott művelet</a>
+<a href="#p12">12. Keresés és átalakítás</a>
+<a href="#p13">13. TypeScript olvasása jelről jelre</a>
+<a href="#p14">14. Honnan jön a Promise?</a>
+<a href="#p15">15. Vissza az első MiniBank-feladathoz</a>
+<a href="#hiba">Ha hibát kapsz</a></nav>
+<article id="p1">
+<small>1 / 15　 ·　 alapok/01.cjs</small>
+<h2>Az első sor</h2><p>A program utasítások sorozata. A JavaScript a nyelv, amelyen leírod őket. A Node.js a gépeden futtatja a JavaScriptet. A VS Code-ban szerkesztesz, a terminálba pedig azt írod, melyik fájlt futtassa a Node.</p><p>A console a konzolhoz tartozó eszközök gyűjteménye. A ponttal választod ki a log nevű kiíró műveletet. A kerek zárójelbe kerül, amit ki szeretnél írni. Az idézőjelpár szöveget jelöl. A pontosvessző az utasítás vége. A két perjel után a sor végéig megjegyzés áll, azt a gép kihagyja.</p>
+<pre>console.log("Szia!");
+// Ez egy megjegyzés.
+console.log("Indul a MiniBank.");</pre>
+<section><b>Hány sor jelenik meg a terminálban?</b><p><button type="button" aria-pressed="false" data-ok="false">3</button><button type="button" aria-pressed="false" data-ok="true">2</button><button type="button" aria-pressed="false" data-ok="false">1</button></p><output aria-live="polite"></output><p hidden>A két log hívás egy-egy sort ír ki. A megjegyzés csak az olvasónak szól.</p></section>
+<details><summary>Mit ír ki az eredeti program?</summary><pre>Szia!
+Indul a MiniBank.</pre></details>
+<b>Próbáld ki a saját gépeden</b>
+<pre class="cmd">node alapok/01.cjs</pre>
+<p>Írd át az első szöveget a saját nevedre, majd cseréld fel a két kiírás sorrendjét.</p><a href="#lista">↑ Fejezetek</a></article>
+<article id="p2">
+<small>2 / 15　 ·　 alapok/02.cjs</small>
+<h2>Szám vagy szöveg?</h2><p>Minden értéknek van típusa. A 200 szám, a "200" szöveg. A számokkal lehet számolni. A + két számot összead, szöveg mellett viszont összefűz. A typeof megmondja, milyen típusú értéket vizsgálsz.</p><p>A number számot, a string szöveget, a boolean igaz vagy hamis értéket jelent. A true jelentése igaz, a false jelentése hamis. Ezek köré nem írunk idézőjelet.</p>
+<pre>console.log(200 + 50);
+console.log("200" + 50);
+console.log(typeof "200");
+console.log(typeof true);</pre>
+<section><b>Mi lesz az eredménye ennek a kifejezésnek? 10 + 5 + " Ft"</b><p><button type="button" aria-pressed="false" data-ok="false">105 Ft</button><button type="button" aria-pressed="false" data-ok="true">15 Ft</button><button type="button" aria-pressed="false" data-ok="false">Hiba</button></p><output aria-live="polite"></output><p hidden>Balról jobbra először két szám adódik össze, majd a 15 mellé kerül a mértékegység.</p></section>
+<details><summary>Mit ír ki az eredeti program?</summary><pre>250
+20050
+string
+boolean</pre></details>
+<b>Próbáld ki a saját gépeden</b>
+<pre class="cmd">node alapok/02.cjs</pre>
+<p>Próbáld ki a "Ft " + 10 + 5 változatot. Tegyél zárójelet a 10 + 5 köré, hogy először az összeadás történjen meg.</p><a href="#lista">↑ Fejezetek</a></article>
+<article id="p3">
+<small>3 / 15　 ·　 alapok/03.cjs</small>
+<h2>Változók és értékadás</h2><p>A változó nevet ad egy értéknek. A const után olyan nevet vezetsz be, amelyhez később nem rendelhetsz másik értéket. A let után olyat, amelyhez igen. Az = jobb oldalát először kiszámítjuk, majd az eredményt a bal oldali névhez rendeljük.</p><p>A balance angolul egyenleg. A balance és a Balance két külön név. Az idézőjeles "balance" pedig egyszerű szöveg. A console.log több értéket is kaphat, ha vesszővel elválasztod őket.</p>
+<pre>const nyitas = 10000;
+let balance = nyitas;
+balance = balance - 2500;
+console.log("Maradt:", balance);
+console.log("Induláskor:", nyitas);</pre>
+<section><b>Mennyit ér a nyitas a kivonás után?</b><p><button type="button" aria-pressed="false" data-ok="false">7500</button><button type="button" aria-pressed="false" data-ok="false">2500</button><button type="button" aria-pressed="false" data-ok="true">10000</button></p><output aria-live="polite"></output><p hidden>A balance először megkapta a 10000 értéket. Az új értéket csak a balance kapta meg.</p></section>
+<details><summary>Mit ír ki az eredeti program?</summary><pre>Maradt: 7500
+Induláskor: 10000</pre></details>
+<b>Próbáld ki a saját gépeden</b>
+<pre class="cmd">node alapok/03.cjs</pre>
+<p>A kivonás után írj jóvá 500 forintot egy új sorban. A végén 8000 legyen az egyenleg.</p><a href="#lista">↑ Fejezetek</a></article>
+<article id="p4">
+<small>4 / 15　 ·　 alapok/04.cjs</small>
+<h2>Műveletek és sorrend</h2><p>A * szorzás, a / osztás, a % pedig az egész osztás maradékát adja a példabeli pozitív számoknál. A szorzás és osztás előbb történik meg, mint az összeadás és kivonás. A zárójel segítségével te adhatod meg, mit kell előbb kiszámolni.</p><p>Egy kifejezés olyan kódrészlet, amelyből érték lesz. A 2 * dij egy kifejezés. A const vegosszeg = ar + 2 * dij; egy egész utasítás. A számokban a tizedesjel pont.</p>
+<pre>const ar = 1000;
+const dij = 50;
+console.log(ar + 2 * dij);
+console.log((ar + dij) * 2);
+console.log(7 % 2);</pre>
+<section><b>Mi marad 11 darab tételből, ha hármas csoportokat készítesz? 11 % 3</b><p><button type="button" aria-pressed="false" data-ok="true">2</button><button type="button" aria-pressed="false" data-ok="false">3</button><button type="button" aria-pressed="false" data-ok="false">1</button></p><output aria-live="polite"></output><p hidden>Három teljes csoportba kilenc tétel kerül. Kettő marad.</p></section>
+<details><summary>Mit ír ki az eredeti program?</summary><pre>1100
+2100
+1</pre></details>
+<b>Próbáld ki a saját gépeden</b>
+<pre class="cmd">node alapok/04.cjs</pre>
+<p>Számold ki három 1000 forintos vásárlás árát egyszeri 50 forintos díjjal. Utána próbáld ki vásárlásonkénti díjjal.</p><a href="#lista">↑ Fejezetek</a></article>
+<article id="p5">
+<small>5 / 15　 ·　 alapok/05.cjs</small>
+<h2>Feltételek és döntések</h2><p>A === szigorú egyenlőséget vizsgál, a !== eltérést. A &gt; nagyobbat, a &gt;= nagyobbat vagy egyenlőt jelent. A &lt; és &lt;= a másik irány. A vizsgálat eredménye true vagy false. Az = értéket ad, a === összehasonlít.</p><p>Az if utáni zárójelben van a feltétel. Ha igaz, az első kapcsos zárójelek közötti rész fut le. Ha hamis, az else utáni rész. Az &amp;&amp; mindkét feltételt megköveteli. A || esetén elég az egyik. A ! megfordítja az igazságértéket.</p>
+<pre>const penz = 5000;
+const kiadas = 5000;
+const eleg = kiadas &gt; 0 &amp;&amp; kiadas &lt;= penz;
+if (eleg) {
+  console.log("Marad:", penz - kiadas);
+} else {
+  console.log("Ellenőrizd az összeget!");
+}</pre>
+<section><b>Melyik ágba jut a program, ha a kiadas értéke 0?</b><p><button type="button" aria-pressed="false" data-ok="false">Az if ágba</button><button type="button" aria-pressed="false" data-ok="true">Az else ágba</button></p><output aria-live="polite"></output><p hidden>A kiadás elférne a keretben, de a kiadas &gt; 0 feltétel hamis. Az &amp;&amp; mindkét oldalának igaznak kell lennie.</p></section>
+<details><summary>Mit ír ki az eredeti program?</summary><pre>Marad: 0</pre></details>
+<b>Próbáld ki a saját gépeden</b>
+<pre class="cmd">node alapok/05.cjs</pre>
+<p>Próbáld ki a 4999, 5000 és 5001 összegeket. Utána cseréld a &lt;= jelet &lt; jelre. Melyik eset változott?</p><a href="#lista">↑ Fejezetek</a></article>
+<article id="p6">
+<small>6 / 15　 ·　 alapok/06.cjs</small>
+<h2>Tömbök és az első elem</h2><p>A tömb rendezett lista. A szögletes zárójelek között vesszővel választod el az elemeket. Az index az elem sorszáma, nullától indul. A length az elemek száma. Az utolsó index mindig eggyel kisebb a hossznál.</p><p>A push hozzáad egy elemet a végéhez. A const itt ugyanarra a tömbre mutat végig, a tömb tartalmát módosíthatod. A nem létező helyről olvasott érték undefined, azaz nincs ott megadott érték.</p>
+<pre>const osszegek = [150000, 50000];
+console.log(osszegek[0]);
+console.log(osszegek[2]);
+osszegek.push(700);
+console.log(osszegek.length);
+console.log(osszegek[osszegek.length - 1]);</pre>
+<section><b>Mit ad az osszegek[1] a push után?</b><p><button type="button" aria-pressed="false" data-ok="false">150000</button><button type="button" aria-pressed="false" data-ok="true">50000</button><button type="button" aria-pressed="false" data-ok="false">700</button></p><output aria-live="polite"></output><p hidden>Az új elem a lista végére került, az első két elem helye megmaradt.</p></section>
+<details><summary>Mit ír ki az eredeti program?</summary><pre>150000
+undefined
+3
+700</pre></details>
+<b>Próbáld ki a saját gépeden</b>
+<pre class="cmd">node alapok/06.cjs</pre>
+<p>Írd ki az első két számla összegét egyetlen console.log hívással. A várt eredmény 200000.</p><a href="#lista">↑ Fejezetek</a></article>
+<article id="p7">
+<small>7 / 15　 ·　 alapok/07.cjs</small>
+<h2>Objektumok és hiányzó adatok</h2><p>Egy számlának több tulajdonsága lehet. Az objektum ezeket név és érték párokban tárolja. A kettőspont bal oldalán a mező neve, jobb oldalán az értéke áll. A pont után egy konkrét mező nevét írod. A szögletes zárójelben akár változóval is megadhatod a mezőnevet.</p><p>A null itt azt jelzi, hogy kifejezetten üresnek jelöltük a becenevet. A nem létező mező undefined értéket ad. A nulla egy ismert összeg. Az üres szöveg is valódi érték.</p>
+<pre>const szamla = { id: "A", balance: 0, becenev: null };
+const mezo = "balance";
+console.log(szamla.id);
+console.log(szamla[mezo]);
+console.log(szamla.becenev);
+console.log(szamla.telefon);</pre>
+<section><b>Mit ad a szamla.mezo?</b><p><button type="button" aria-pressed="false" data-ok="false">0</button><button type="button" aria-pressed="false" data-ok="false">balance</button><button type="button" aria-pressed="false" data-ok="true">undefined</button></p><output aria-live="polite"></output><p hidden>A pont után szó szerint a mezo nevű tulajdonságot keresed. A szamla[mezo] először kiolvassa a változó tartalmát.</p></section>
+<details><summary>Mit ír ki az eredeti program?</summary><pre>A
+0
+null
+undefined</pre></details>
+<b>Próbáld ki a saját gépeden</b>
+<pre class="cmd">node alapok/07.cjs</pre>
+<p>Adj hozzá egy aktiv mezőt true értékkel. Írd ki csak akkor a számla id-ját, ha az aktiv igaz.</p><a href="#lista">↑ Fejezetek</a></article>
+<article id="p8">
+<small>8 / 15　 ·　 alapok/08.cjs</small>
+<h2>Ciklusok és összegzés</h2><p>Ha ugyanazt a lépést minden elemre alkalmazod, ciklust használhatsz. A for…of a tömb elemeit egymás után adja át. Minden körben az aktuális elem kerül a sor változóba. Az összegző változót a ciklus előtt hozd létre, hogy megmaradjon a korábbi eredmény.</p><p>A += rövidítés. Az osszes += sor.balance ugyanazt a számítást jelenti, mint az osszes = osszes + sor.balance. A ciklusban a sor egy objektum, így a .balance a számszerű mezőt választja ki.</p>
+<pre>const lista = [
+  { id: "A", balance: 100 },
+  { id: "B", balance: 40 },
+  { id: "C", balance: 10 }
+];
+let osszes = 0;
+for (const sor of lista) {
+  osszes += sor.balance;
+  console.log(sor.id, osszes);
+}
+console.log("Végösszeg:", osszes);</pre>
+<section><b>Mennyi az összeg a B sor feldolgozása után?</b><p><button type="button" aria-pressed="false" data-ok="false">40</button><button type="button" aria-pressed="false" data-ok="true">140</button><button type="button" aria-pressed="false" data-ok="false">150</button></p><output aria-live="polite"></output><p hidden>Az A sor után 100 volt, ehhez jön a 40. A C sor még hátravan.</p></section>
+<details><summary>Mit ír ki az eredeti program?</summary><pre>A 100
+B 140
+C 150
+Végösszeg: 150</pre></details>
+<b>Próbáld ki a saját gépeden</b>
+<pre class="cmd">node alapok/08.cjs</pre>
+<p>Tegyél if feltételt az összeadás köré. Csak az 50 alatti értékeket add hozzá. A végeredmény 50 legyen.</p><a href="#lista">↑ Fejezetek</a></article>
+<article id="p9">
+<small>9 / 15　 ·　 alapok/09.cjs</small>
+<h2>Függvény, paraméter, visszatérés</h2><p>Egy függvény névvel ellátott, újra felhasználható művelet lehet. A function után a neve következik. A fejlécben szereplő a és b paraméter. Amikor meghívod az osszead(20, 5) kifejezéssel, a 20 és az 5 a két átadott érték, más néven argumentum.</p><p>A függvény törzse híváskor fut le. A return befejezi a függvényt és átadja az értéket a hívás helyére. A console.log kiír egy értéket. Ha egy függvény return nélkül a végére ér, a visszatérési értéke undefined.</p>
+<pre>function osszead(a, b) {
+  const eredmeny = a + b;
+  return eredmeny;
+}
+function mutat(szam) {
+  console.log(szam);
+}
+const penz = osszead(20, 5);
+const valasz = mutat(penz);
+console.log(valasz);</pre>
+<section><b>Mi lesz az utolsó kiírás?</b><p><button type="button" aria-pressed="false" data-ok="false">25</button><button type="button" aria-pressed="false" data-ok="true">undefined</button><button type="button" aria-pressed="false" data-ok="false">0</button></p><output aria-live="polite"></output><p hidden>A mutat kiírja a 25-öt, de nincs benne return. Így a valasz értéke undefined.</p></section>
+<details><summary>Mit ír ki az eredeti program?</summary><pre>25
+undefined</pre></details>
+<b>Próbáld ki a saját gépeden</b>
+<pre class="cmd">node alapok/09.cjs</pre>
+<p>Adj a mutat végére egy return szam; sort. Miért látod most kétszer ugyanazt a számot?</p><a href="#lista">↑ Fejezetek</a></article>
+<article id="p10">
+<small>10 / 15　 ·　 alapok/10.cjs</small>
+<h2>Hatókör és hibák</h2><p>A kapcsos zárójelek közé írt kódrész egy blokk is lehet. A blokkon belül létrehozott const és let neveket csak abban a blokkban és a belső részeiben használhatod. Ezt hívjuk hatókörnek. Két külön függvény nyugodtan használhatja ugyanazt a helyi változónevet.</p><p>A throw hibát jelez, a new Error létrehoz egy hibaobjektumot. A try blokkban megpróbáljuk a műveletet, a catch pedig megkapja a hibát. A message tulajdonság a szöveges üzenet. A hiba utáni sorok az adott try blokkban kimaradnak.</p>
+<pre>function marad(penz, kiadas) {
+  if (kiadas &gt; penz) {
+    throw new Error("Nincs elég pénz");
+  }
+  return penz - kiadas;
+}
+try {
+  const uj = marad(20, 30);
+  console.log(uj);
+} catch (hiba) {
+  console.log(hiba.message);
+}
+console.log("Vége");</pre>
+<section><b>Miért nem jelenik meg a -10?</b><p><button type="button" aria-pressed="false" data-ok="true">A throw megszakítja a függvényt</button><button type="button" aria-pressed="false" data-ok="false">A JavaScript nem kezel negatív számot</button></p><output aria-live="polite"></output><p hidden>A throw miatt a return sorig sem jutunk el. A catch után a program továbbmegy.</p></section>
+<details><summary>Mit ír ki az eredeti program?</summary><pre>Nincs elég pénz
+Vége</pre></details>
+<b>Próbáld ki a saját gépeden</b>
+<pre class="cmd">node alapok/10.cjs</pre>
+<p>Cseréld a 30-at 5-re. Ezután gondold végig, miért nem használhatnád az uj nevet a try blokkon kívül.</p><a href="#lista">↑ Fejezetek</a></article>
+<article id="p11">
+<small>11 / 15　 ·　 alapok/11.cjs</small>
+<h2>Nyílfüggvény és átadott művelet</h2><p>A const dupla = (x) =&gt; x * 2; létrehoz egy függvényt. A nyíl bal oldalán a paraméterek vannak, a jobb oldalon a kiszámolt eredmény. Ilyen rövid alakban a visszatérés automatikus. Kapcsos zárójeles törzsnél neked kell kiírnod a return szót, ha értéket szeretnél visszaadni.</p><p>A dupla a függvényt jelöli, a dupla(4) meghívja. A függvény maga is átadható érték. A másik függvény belsejében a paraméter nevén fogod elérni. Az így átadott, később meghívott függvényt callbacknek is nevezik.</p>
+<pre>const dupla = (x) =&gt; x * 2;
+const novel = (x) =&gt; {
+  return x + 1;
+};
+function alkalmaz(muvelet, szam) {
+  return muvelet(szam);
+}
+console.log(alkalmaz(dupla, 4));
+console.log(alkalmaz(novel, 4));</pre>
+<section><b>Melyik adja át a függvényt az alkalmaz számára?</b><p><button type="button" aria-pressed="false" data-ok="false">alkalmaz(dupla(4), 4)</button><button type="button" aria-pressed="false" data-ok="true">alkalmaz(dupla, 4)</button></p><output aria-live="polite"></output><p hidden>A dupla(4) már egy számot ad, amit később nem tudnál függvényként meghívni.</p></section>
+<details><summary>Mit ír ki az eredeti program?</summary><pre>8
+5</pre></details>
+<b>Próbáld ki a saját gépeden</b>
+<pre class="cmd">node alapok/11.cjs</pre>
+<p>Hozz létre egy felez nevű nyílfüggvényt. Add át az alkalmaz függvénynek a 8-as számmal. A várt eredmény 4.</p><a href="#lista">↑ Fejezetek</a></article>
+<article id="p12">
+<small>12 / 15　 ·　 alapok/12.cjs</small>
+<h2>Keresés és átalakítás</h2><p>A find egy tömbben az első olyan elemet keresi, amelyre a kapott függvény igazat ad. Ha nincs ilyen, undefined lesz az eredmény. A filter az összes megfelelő elemből új tömböt ad. A map minden elemből előállít egy új értéket, így az új tömb ugyanolyan hosszú.</p><p>A sor nevet te választod. A tömb művelete adja át neki az aktuális objektumot. Az eredeti tömböt itt egyik példában sem módosítjuk. A .join egyetlen szöveggé kapcsolja a tömb elemeit a megadott elválasztóval.</p>
+<pre>const lista = [{ id: "A", penz: 0 }, { id: "B", penz: 20 }];
+const b = lista.find(sor =&gt; sor.id === "B");
+const aktiv = lista.filter(sor =&gt; sor.penz &gt; 0);
+const nevek = lista.map(sor =&gt; sor.id);
+console.log(b.penz);
+console.log(aktiv.length);
+console.log(nevek.join(", "));</pre>
+<section><b>Melyik ad tömböt akkor is, ha senki sem felel meg?</b><p><button type="button" aria-pressed="false" data-ok="false">find</button><button type="button" aria-pressed="false" data-ok="true">filter</button></p><output aria-live="polite"></output><p hidden>A filter ilyenkor üres tömböt ad. A find eredménye undefined lenne, ezért mezőolvasás előtt ellenőrizd a találatot.</p></section>
+<details><summary>Mit ír ki az eredeti program?</summary><pre>20
+1
+A, B</pre></details>
+<b>Próbáld ki a saját gépeden</b>
+<pre class="cmd">node alapok/12.cjs</pre>
+<p>Adj hozzá egy C számlát 30 forinttal. A map hívásban a lista helyett használd az aktiv tömböt. B és C maradjon.</p><a href="#lista">↑ Fejezetek</a></article>
+<article id="p13">
+<small>13 / 15　 ·　 alapok/13.ts</small>
+<h2>TypeScript olvasása jelről jelre</h2><p>A TypeScript a JavaScriptet típusjelölésekkel egészíti ki. Ezek segítenek már futtatás előtt észrevenni például egy számmal meghívott szövegfeldolgozót. A type új nevet ad egy típusnak. A Szamla itt olyan objektum, amelyben az id szöveg, a balance szám. A number[] számok tömbjét jelenti.</p><p>A függvény paraméterénél a kettőspont után a bemenet típusa áll. A bezáró kerek zárójel után a kimeneté. A típusban az (id: string) =&gt; number azt írja le, milyen függvényt várunk. A kód utolsó előtti sorában az =&gt; már végrehajtható függvényt hoz létre. A típusjelölések önmagukban nem ellenőrzik egy külső API válaszát.</p>
+<pre>type Szamla = { id: string; balance: number };
+const a: Szamla = { id: "A", balance: 150 };
+function ketto(read: (id: string) =&gt; number): number[] {
+  return [read("A"), read("B")];
+}
+const keres = (id: string) =&gt; {
+  if (id === a.id) return a.balance;
+  return 50;
+};
+console.log(ketto(keres));</pre>
+<section><b>Milyen értéket vár a ketto paraméterként?</b><p><button type="button" aria-pressed="false" data-ok="false">Egy szöveget</button><button type="button" aria-pressed="false" data-ok="false">Egy számot</button><button type="button" aria-pressed="false" data-ok="true">Egy függvényt</button></p><output aria-live="polite"></output><p hidden>A read egy függvény. A szöveget a read kapja, amikor a ketto belsejében meghívod.</p></section>
+<details><summary>Mit ír ki az eredeti program?</summary><pre>[ 150, 50 ]</pre></details>
+<b>Próbáld ki a saját gépeden</b>
+<pre class="cmd">node -r ts-node/register alapok/13.ts</pre>
+<p>A 150 helyére ideiglenesen írj "150" szöveget. Figyeld meg a szerkesztő jelzését, majd állítsd vissza számra.</p><a href="#lista">↑ Fejezetek</a></article>
+<article id="p14">
+<small>14 / 15　 ·　 alapok/14.ts</small>
+<h2>Honnan jön a Promise?</h2><p>Az előző példában a keres rögtön számot adott. Ha a választ az adatbázistól kell elkérni, a szám később állhat rendelkezésre. A Promise egy objektum, amely a későbbi eredményt vagy hibát képviseli. A Promise&lt;number&gt; belsejében a number a sikeres eredmény típusát adja meg.</p><p>Az async függvény mindig Promise-t ad a hívónak. Az await után ugyanabban a függvényben már dolgozhatsz a sikeres eredménnyel. A függvény folytatása közben vár, más JavaScript-kód addig futhat. Ha a Promise hibát jelez, az await sorában kivételt kapsz. A .catch megadja, melyik függvényt hívjuk hiba esetén.</p>
+<pre>async function olvas(id: string): Promise&lt;number&gt; {
+  if (id === "A") return 150;
+  throw new Error("Ismeretlen számla");
+}
+async function indit() {
+  const keres = olvas("A");
+  const penz = await keres;
+  console.log(penz + 50);
+}
+indit().catch(hiba =&gt; console.log(hiba.message));</pre>
+<section><b>Melyik változóban van a már felhasználható szám?</b><p><button type="button" aria-pressed="false" data-ok="false">keres</button><button type="button" aria-pressed="false" data-ok="true">penz</button></p><output aria-live="polite"></output><p hidden>A keres a Promise. A penz a teljesülés után kapott 150. A következő sorban ehhez adjuk az 50-et.</p></section>
+<details><summary>Mit ír ki az eredeti program?</summary><pre>200</pre></details>
+<b>Próbáld ki a saját gépeden</b>
+<pre class="cmd">node -r ts-node/register alapok/14.ts</pre>
+<p>Az indit függvényben az A helyett kérj B-t. Figyeld meg, hogy a számítás helyett a hibaüzenet jelenik meg.</p><a href="#lista">↑ Fejezetek</a></article>
+<article id="p15">
+<small>15 / 15　 ·　 alapok/15.ts</small>
+<h2>Vissza az első MiniBank-feladathoz</h2><p>Most már olvasd el a pair fejlécét kívülről befelé. Az export elérhetővé teszi másik fájlból. Az async miatt a hívó Promise-t kap. A pair egy read nevű függvényt vár. A read bemenete szöveg, a későbbi eredménye egy szám. A pair későbbi eredménye számok tömbje.</p><p>Az első két sor elindít két külön olvasást. A Promise.all egyetlen közös Promise-t készít a két kérésből. Siker esetén a lista sorrendje a bemeneti sorrend, hiba esetén a közös kérés hibát jelez. A return után a hívó kapja meg az eredményt. A lenti keres csak egy mintaadatforrás. A saját fájlodhoz nem kell hozzáírnod.</p>
+<pre>export async function pair(
+  read: (id: string) =&gt; Promise&lt;number&gt;
+): Promise&lt;number[]&gt; {
+  const elso = read("ACC-001");
+  const masodik = read("ACC-002");
+  const lista = await Promise.all([elso, masodik]);
+  return lista;
+}
+async function keres(id: string) {
+  if (id === "ACC-001") return 150000;
+  return 50000;
+}
+async function indit() {
+  const lista = await pair(keres);
+  console.log(lista[0] + lista[1]);
+}
+indit().catch(hiba =&gt; console.log(hiba.message));</pre>
+<section><b>Mit küldesz be a pair függvénybe?</b><p><button type="button" aria-pressed="false" data-ok="true">A keres függvényt</button><button type="button" aria-pressed="false" data-ok="false">A két kész egyenleget</button><button type="button" aria-pressed="false" data-ok="false">A két id-t tömbben</button></p><output aria-live="polite"></output><p hidden>A pair megkapja a keres függvényt, és read néven kétszer használja. Az id-kat maga a pair adja át.</p></section>
+<details><summary>Mit ír ki az eredeti program?</summary><pre>200000</pre></details>
+<b>Próbáld ki a saját gépeden</b>
+<pre class="cmd">node -r ts-node/register alapok/15.ts</pre>
+<p>Csukd be a példát, és mondd el saját szavaiddal, mi kerül az elso, a masodik és a lista változóba. Utána próbáld ki a lassított változatot a Node.js útmutató 10. fejezetében.</p><a href="#lista">↑ Fejezetek</a></article>
+<article id="hiba"><h2>Ha hibát kapsz</h2>
+<p>A hibaüzenetben keresd az első saját fájlnevedet és a mellette álló sorszámot. Például a 03.cjs:4 a negyedik sorra mutat. Érdemes az előző sort is megnézni.</p>
+<ul><li><b>SyntaxError</b> · Nézd meg, bezártál-e minden idézőjelet és zárójelet.</li><li><b>ReferenceError: ... is not defined</b> · Ellenőrizd a nevet, a kis- és nagybetűket és a hatókört.</li><li><b>TypeError: ... is not a function</b> · Lehet, hogy egy függvény helyett már a kiszámolt eredményt adtad át. Lásd a 11. példát.</li><li><b>Cannot find module</b> · Nézd meg, melyik mappában áll a terminál és jól írtad-e a fájlnevet.</li><li><b>TS2322</b> · A megadott érték típusa eltér az elvárt típustól. A 13. példában például a balance számot vár.</li></ul></article>
+<section><b>Végső próba</b><p>Meg tudod mondani, mi a különbség a keres, a keres("ACC-001") és az await keres("ACC-001") között?</p><details><summary>Mutasd a választ</summary>A keres maga a függvény. A keres("ACC-001") meghívja és egy Promise-t ad. Az await keres("ACC-001") siker esetén a 150000 számot adja a 15. példában. Ha külön-külön futtatod az utóbbi két kifejezést, kétszer hívod meg a keres függvényt.</details>
+<a href="NodeJS.html#p10">Próbáld ki lassított válaszokkal →</a></section>
+</main><script>
+for (const button of document.querySelectorAll("button")) {
+ button.onclick = () => {
+ const section = button.closest("section")
+ for (const other of section.querySelectorAll("button")) other.setAttribute("aria-pressed", String(other === button))
+ const ok = button.dataset.ok === "true"
+ section.querySelector("output").textContent = ok ? "Eltaláltad!" : "Próbáld újra, vagy nézd meg lent a kimenetet."
+ section.lastElementChild.hidden = !ok
+ }
+}
+</script></body></html>
