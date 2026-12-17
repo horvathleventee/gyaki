@@ -1,6 +1,10 @@
 const fs = require("node:fs");
 const path = require("node:path");
 const files = [
+  "practice.html",
+  "practice.js",
+  "practice-tasks.js",
+  "practice-worker.js",
   "duo.html",
   "rest-lecke.html",
   "graphql-lecke.html",

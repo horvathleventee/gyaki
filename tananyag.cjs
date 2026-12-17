@@ -1,6 +1,10 @@
 const http = require("node:http");
 const fs = require("node:fs");
 const files = new Set([
+  "practice.html",
+  "practice.js",
+  "practice-tasks.js",
+  "practice-worker.js",
   "duo.html",
   "rest-lecke.html",
   "graphql-lecke.html",

@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="hu"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Online feladattár · MiniBank</title><link rel="stylesheet" href="lesson.css">
+<style>
+main{max-width:1180px}h1{line-height:1.15}textarea{min-height:220px;background:#102e31;color:#caf6e4;tab-size:2}#layout{display:grid;grid-template-columns:260px 1fr;gap:24px}#list button{display:block;width:100%;text-align:left;margin:6px 0;font-size:15px}#list button[aria-current=true]{background:#c9f5d9;border:2px solid #07624f}#output{white-space:pre-wrap}progress{width:100%;accent-color:#07624f}.pass{color:#07624f}.fail{color:#a12727}button:focus-visible,textarea:focus-visible,a:focus-visible{outline:3px solid #ba6315;outline-offset:3px}@media(max-width:720px){#layout{grid-template-columns:1fr}#list{max-height:240px;overflow:auto}}
+</style></head><body>
+<header><nav><a href="START.html">← MiniBank</a><a href="duo.html">Két service Dockerben</a><a href="REST.html">HTTP labor</a></nav></header>
+<main><small>ÍRJ · PRÓBÁLD KI · JAVÍTSD</small><h1>Online feladattár</h1>
+<p>Válassz témát, és haladj az alapfeladattól az összetettig. Minden feladathoz kapsz kezdőkódot, segítséget és magyarázattal ellátott megoldást. A futtatás a böngésződben történik.</p>
+<section><label for="topic">Témakör</label> <select id="topic"></select>
+<p id="progressText"></p><progress id="progress" aria-label="Megoldott feladatok"></progress>
+<div class="row"><button id="export">Mentés fájlba</button><label for="import">Mentés betöltése</label><input id="import" type="file" accept=".json,application/json"></div>
+<p><small>A kód és a pipák automatikusan ezen a böngészőn maradnak. Másik gépre a letöltött JSON-fájllal viheted át őket. A betöltés az importált feladatok helyi állapotát felülírja.</small></p><p id="storage" role="status"></p></section>
+<div id="layout"><aside><div id="list" aria-label="Feladatok"></div></aside><div>
+<h2 id="title"></h2><p id="brief"></p><section><strong>Indulás előtt</strong><p id="prep"></p><a id="lesson">Kapcsolódó tananyag</a></section>
+<p id="mode"></p><label for="code">A megoldásod</label><textarea id="code" spellcheck="false" autocapitalize="off"></textarea>
+<div class="row"><button id="run">Futtatás és ellenőrzés</button><button id="reset">Kezdőkód visszaállítása</button><button id="next">Következő feladat →</button></div>
+<details id="hintBox"><summary>Kérek egy tippet</summary><p id="hint"></p></details>
+<details id="solutionBox"><summary>Megnézem a megoldást és a magyarázatot</summary><pre id="solution"></pre><p id="why"></p><button id="loadSolution">Megoldás a szerkesztőbe</button></details>
+<section aria-live="polite"><h3>Ellenőrzés</h3><p id="status">Írj kódot, majd futtasd.</p><pre id="output"></pre></section>
+</div></div>
+<p><small>A JavaScript és az async feladatok böngészős függvényt futtatnak, Node.js szervert nem indítanak. A Kafka és Docker helyzeteket modellez. Az SQL első indulása nagyobb letöltést igényel a jsDelivr-ről. A GraphQL és SOAP saját mintadatokon dolgozik. Az ellenőrzések gyakorlótesztek, nem fednek le minden lehetséges bemenetet.</small></p>
+</main><script src="practice-tasks.js"></script><script src="practice.js"></script></body></html>
