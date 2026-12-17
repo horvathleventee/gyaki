@@ -1,6 +1,7 @@
 const fs = require("node:fs");
 const path = require("node:path");
 const files = [
+  "duo.html",
   "rest-lecke.html",
   "graphql-lecke.html",
   "soap-lecke.html",

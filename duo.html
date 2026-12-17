@@ -1,0 +1,315 @@
+<!doctype html>
+<html lang="hu">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Két Node.js szolgáltatás és Kafka · MiniBank</title>
+<link rel="stylesheet" href="lesson.css">
+<style>h1,h2{line-height:1.16}pre{white-space:pre}label{cursor:pointer;color:#07624f;font-weight:600}input{width:20px;height:20px;vertical-align:middle}progress{width:100%;accent-color:#07624f}summary{overflow-wrap:anywhere}code{overflow-wrap:anywhere}article:target{border-top:4px solid #07624f}</style>
+<header><nav><a href="START.html#10">← MiniBank</a><a href="docker-lecke.html">Docker</a><a href="kafka-lecke.html">Kafka</a><a href="#send">Próbakérés</a><a href="#help">Elakadtam</a></nav></header>
+<main>
+<small>VEZETETT GYAKORLAT · WINDOWS / POWERSHELL · 60–90 PERC</small>
+<h1>Két Node.js szolgáltatás összekötése Kafkával</h1>
+<p>Megnyomod a fizetés gombot. Az app visszajelez, de az értesítő épp frissül. Elveszik az üzenet? Ma ezt próbálod ki a saját gépeden. A fizetés kitalált, az eseményt valódi Kafka tárolja. Sem pénzmozgás, sem SMS-küldés nincs.</p>
+<pre>PowerShell  →  bank  →  Kafka  ←  notify
+   ↑ HTTP 202    │      napló     olvas és kiír
+   └─────────────┘</pre>
+<p>Balról te küldesz egy összeget. A bank egy Node.js folyamat, amely HTTP-kéréseket fogad. A Kafka egy külön program, amely sorban eltárolja az eseményeket. A jobb oldali nyíl azért mutat vissza, mert a második Node.js folyamat, a notify maga kéri le az új rekordokat. A banknak a notify címét sem kell ismernie.</p>
+<section><strong id="count"></strong><progress aria-label="Haladás"></progress><div id="toc"></div><small>A pipák ezen a böngészőn maradnak. A parancsokat a gépeden futtasd, a weboldal csak az útmutató.</small></section>
+
+<article><h2>Nyisd meg a jó mappát</h2>
+<p>Indítsd el a Docker Desktopot Linux konténerekkel. A VS Code-ban válaszd a File → Open Folder menüt, majd a <b>gyaki/duo</b> mappát. Nyiss egy PowerShellt a Terminal → New Terminal menüvel. A kész fájlok már ott vannak, így az első körben csak olvasnod és futtatnod kell őket.</p>
+<details><summary>Laptopon még nincs meg a projekt?</summary><p>Töltsd le a <a href="https://github.com/horvathleventee/gyaki/archive/refs/heads/main.zip">projekt ZIP-et</a>, csomagold ki, majd nyisd meg a gyaki-main mappán belül a duo mappát. Kell a Docker Desktop és első indításkor internet. A Node-ot a Docker hozza magával. Ha már van Git-másolatod, a gyaki gyökeréből a következőkkel frissíthetsz.</p>
+<pre>git pull --ff-only
+cd duo</pre></details>
+<pre>Get-Location
+Get-ChildItem
+docker version
+docker compose version</pre>
+<p>Az első két sorral megnézed, hol állsz és milyen fájlok vannak ott. Keresd a <code>bank.js</code>, <code>notify.js</code> és <code>kafka.js</code> fájlokat a compose.yaml mellett. A gyaki gyökerében is van egy compose.yaml, az egy másik labor! A docker version kimenetében a Client a parancsot fogadó eszköz, a Server végzi a munkát. Mindkettőt látnod kell.</p>
+<details><summary>Második körben magad építenéd fel?</summary><p>Készíts egy üres mappát a projekten kívül. A lenyitható kódokat mentsd a megadott fájlneveken. A 2. lépéshez csak a compose.yaml kell. A 3. lépésnél a package.json mentése után futtasd az <code>npm.cmd install --package-lock-only</code> parancsot telepített Node és npm mellett, vagy másold át a duo/package-lock.json fájlt. A notify.js elkészülhet a bank indulása után. A végén minden módosítás után építsd újra az érintett szolgáltatást.</p></details></article>
+
+<article><h2>Először csak a Kafkát indítsd el</h2>
+<p>A Compose leírja, milyen konténereket szeretnénk és hogyan érik el egymást. A YAML-ban a behúzás jelzi, mi mihez tartozik. A services alatt a kafka, bank és notify egy szinten van. Ezek egyben gépnévként is használhatók a közös Docker-hálózaton.</p>
+<details><summary>compose.yaml · teljes fájl</summary><pre>name: minibank-duo
+services:
+  kafka:
+    image: apache/kafka:3.9.1
+    environment:
+      KAFKA_NODE_ID: 1
+      KAFKA_PROCESS_ROLES: broker,controller
+      KAFKA_LISTENERS: INTERNAL://:9092,CONTROLLER://:9093
+      KAFKA_ADVERTISED_LISTENERS: INTERNAL://kafka:9092
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: INTERNAL:PLAINTEXT,CONTROLLER:PLAINTEXT
+      KAFKA_INTER_BROKER_LISTENER_NAME: INTERNAL
+      KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
+      KAFKA_CONTROLLER_QUORUM_VOTERS: 1@kafka:9093
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+      KAFKA_OFFSETS_TOPIC_NUM_PARTITIONS: 1
+      KAFKA_GROUP_INITIAL_REBALANCE_DELAY_MS: 0
+    healthcheck:
+      test: ["CMD", "/opt/kafka/bin/kafka-topics.sh", "--bootstrap-server", "kafka:9092", "--list"]
+      interval: 5s
+      timeout: 15s
+      retries: 30
+  bank:
+    build: .
+    command: ["node", "bank.js"]
+    ports: ["127.0.0.1:3210:3000"]
+    depends_on:
+      kafka:
+        condition: service_healthy
+  notify:
+    build: .
+    command: ["node", "notify.js"]
+    depends_on:
+      kafka:
+        condition: service_healthy</pre></details>
+<p>A <code>name</code> elkülöníti ezt a gyakorlót. Az <code>image</code> a kész Kafka-csomag. Egyetlen gépet modellezünk, ezért az 1-es azonosítójú folyamat egyszerre broker (rekordokat tárol) és controller (a klaszter működését irányítja). A 9093 a vezérlésé, a 9092 a klienseké. Az advertised listeners azt a címet mondja meg, amelyet a Kafka visszaad a klienseknek.</p>
+<p>Miért <code>kafka:9092</code>? A bank konténerén belül a localhost magára a bankra mutatna. A Docker a kafka nevet fordítja le a megfelelő belső címre. A titkosítatlan kapcsolat és az egyetlen példány csak helyi tanuláshoz való.</p>
+<pre>docker compose config --services
+docker compose up -d --wait kafka
+docker compose ps</pre>
+<p>Az első sor ellenőrzi a konfigurációt és felsorolja a három nevet. Az up létrehozza vagy elindítja a megadott szolgáltatást. A -d háttérben hagyja futni, a --wait megvárja az állapotellenőrzést. A healthcheck időnként lekéri a topicok listáját. Így kiderül, hogy a Kafka már képes-e válaszolni.</p>
+<p><b>Ellenőrzés</b> · Az első körben csak a kafka sorát keresd, healthy állapottal. Ha már elindítottad korábban a többit is, azok tovább futhatnak.</p></article>
+
+<article><h2>Építs futtatókörnyezetet a Node-nak</h2>
+<p>Az image egy csomag a futtatáshoz szükséges fájlokkal. A konténer ennek futó példánya. A két program ugyanabból a receptből épül, de külön memóriát kapnak. A bankban létrehozott változót a notify nem látja.</p>
+<details><summary>package.json · teljes fájl</summary><pre>{
+  "name": "minibank-duo",
+  "private": true,
+  "dependencies": { "kafkajs": "2.2.4" }
+}</pre></details>
+<details><summary>Dockerfile · teljes fájl</summary><pre>FROM node:22-alpine
+WORKDIR /app
+COPY package*.json ./
+RUN npm ci --omit=dev
+COPY *.js ./
+USER node</pre></details>
+<details><summary>.dockerignore · teljes fájl</summary><pre>*
+!package*.json
+!*.js</pre></details>
+<ol><li>A FROM egy Node 22-t tartalmazó kis Linux-képből indul. A WORKDIR létrehozza és kiválasztja az /app mappát.</li><li>A COPY először a csomagleírást és a pontos verziókat rögzítő lockfájlt másolja. Az npm ci ezek alapján telepíti a KafkaJS-t, amellyel JavaScriptből beszélünk a Kafkával.</li><li>A második COPY viszi be a saját programjainkat. Ha csak ezek változnak, a Docker gyakran újra tudja használni az előző telepítést. A .dockerignore leszűkíti a bemásolható fájlok körét.</li><li>A USER node normál felhasználóra vált. A Compose command sora dönti el, hogy a node bank.js vagy a node notify.js induljon.</li></ol>
+<pre>docker compose build bank</pre>
+<p>Várd meg a sikeres buildet. A <code>docker compose ps</code> még nem fog új futó bankot mutatni egy friss laborban. Most csak elkészítetted a csomagot.</p></article>
+<article><h2>Adj közös nevet az eseményeknek</h2>
+<p>Nyisd meg a kafka.js-t. Képzeld el, hogy a bank a „fizetések” feliratú naplóba ír, a notify pedig az „utalások” naplóját olvassa. Mindkét program futhatna hiba nélkül, mégsem találkoznának. Ezért a topic neve egy helyen szerepel.</p>
+<details><summary>kafka.js · teljes fájl</summary><pre>const { Kafka } = require("kafkajs");
+const topic = "demo.payments";
+
+async function connect(clientId) {
+  const kafka = new Kafka({ clientId, brokers: ["kafka:9092"] });
+  const admin = kafka.admin();
+  await admin.connect();
+  try {
+    await admin.createTopics({
+      topics: [{ topic, numPartitions: 1, replicationFactor: 1 }],
+      waitForLeaders: true
+    });
+  } finally {
+    await admin.disconnect();
+  }
+  return kafka;
+}
+
+module.exports = { connect, topic };</pre></details>
+<ul><li>A require betölti a telepített csomagot. A kapcsos zárójellel kivesszük belőle a Kafka nevű osztályt. A new Kafka létrehozza a klienst, a clientId alapján a naplóban felismered, melyik program kapcsolódott.</li>
+<li>Az async függvény Promise-t ad vissza. Az await megvárja az adott művelet eredményét, közben a Node más feladatokkal foglalkozhat. A kapcsolódásnak be kell fejeződnie, mielőtt a topic létrehozását kérjük.</li>
+<li>Az admin a Kafka beállításait kezeli. A createTopics meglévő topic esetén nem törli a korábbi üzeneteket. Egy partíciót kérünk, így egyetlen sorrendet látunk. Egy példány van, egy broker kiesésére nincs tartalékunk. A waitForLeaders megvárja, hogy legyen, aki fogadja az írásokat.</li>
+<li>A finally hiba esetén is lezárja az admin kapcsolatát. A return visszaadja a klienst, amiből majd külön írót vagy olvasót készítünk. A module.exports miatt tudja mindkét fájl betölteni a függvényt és a topic nevét.</li></ul>
+<details><summary>Ha mindketten betöltik, közös lesz a memóriájuk?</summary>Mindkét folyamat a saját példányát futtatja. Ugyanazt a nevet és címet használják, a közös adat a Kafka naplójában van.</details></article>
+
+<article><h2>Indítsd el az első szolgáltatást</h2>
+<p>A bank.js két szerepet kap. Feléd HTTP-szerver, a Kafka felé producer, vagyis eseményküldő. Nyisd le a kódot, és keresd meg azt a sort, amely után már válaszolhatunk a kliensnek.</p>
+<details><summary>bank.js · teljes fájl</summary><pre>const http = require("node:http");
+const { randomUUID } = require("node:crypto");
+const { connect, topic } = require("./kafka");
+
+async function start() {
+  const kafka = await connect("bank");
+  const producer = kafka.producer();
+  await producer.connect();
+
+  http.createServer(async (req, res) => {
+    res.setHeader("Content-Type", "application/json");
+    function reply(status, body) {
+      res.writeHead(status);
+      res.end(JSON.stringify(body));
+    }
+
+    const url = new URL(req.url, "http://bank");
+    if (req.method !== "POST" || url.pathname !== "/payments") {
+      return reply(404, { error: "POST /payments?amount=2500" });
+    }
+    const amount = Number(url.searchParams.get("amount"));
+    if (!Number.isSafeInteger(amount) || amount &lt;= 0) {
+      return reply(400, { error: "Positive integer required" });
+    }
+
+    const event = { id: randomUUID(), amount, currency: "HUF" };
+    try {
+      await producer.send({
+        topic,
+        messages: [{ key: event.id, value: JSON.stringify(event) }]
+      });
+      console.log("SENT", event);
+      reply(202, event);
+    } catch (error) {
+      console.error(error);
+      reply(503, { error: "No Kafka confirmation" });
+    }
+  }).listen(3000, "0.0.0.0", () => console.log("READY bank"));
+}
+
+start().catch(error => {
+  console.error(error);
+  process.exit(1);
+});</pre></details>
+<ol><li>A node:http és a node:crypto beépített modulok. A ./kafka a saját fájlunk. A start egyszer hozza létre a producert, így sok kéréshez használhatjuk ugyanazt a kapcsolatot.</li>
+<li>A createServer egy függvényt kap. A Node minden bejövő kéréskor meghívja. A req-ben olvasod a kérést, a res-en küldöd vissza a választ. A reply beállítja a státuszt és JSON szöveggel lezárja a választ.</li>
+<li>A req.url például <code>/payments?amount=2500</code>. A new URL második paramétere segít a relatív címet feldolgozni, ettől még nem indul új kérés. A pathname a /payments, a searchParams.get eredménye a "2500" szöveg.</li>
+<li>A Number számmá alakítja az összeget. A hibás értéknél a return azonnal kilép ebből a kéréskezelőből. Ezért egy negatív összeg sosem jut el a send sorig.</li>
+<li>A randomUUID új azonosítót készít. A key a rekord kulcsa, a value az üzenet tartalma. A JSON.stringify átalakítja a JavaScript-objektumot elküldhető szöveggé. Az id segítségével később felismered ugyanazt az eseményt.</li>
+<li>Az <b>await producer.send</b> után van meg a Kafka visszajelzése. Ezután jön a 202. Ha a küldés hibát jelez, a catch 503-at ad. Előfordulhat, hogy csak a visszaigazolás veszett el, így egy vak ismétlés duplázást okozhat.</li>
+<li>A listen a konténerben a 3000-es porton figyel. A Compose a géped 3210-es portját köti ide, csak helyi eléréssel. A start().catch az indulási hibát naplózza és 1-es hibakóddal kilép.</li></ol>
+<pre>docker compose up -d bank
+docker compose logs --tail 10 bank</pre>
+<p>Keresd a <b>READY bank</b> sort. Ha még nincs ott, kérd le újra a naplót. A depends_on miatt először a Kafka állapotellenőrzésének kell sikerülnie.</p></article>
+
+<article id="send"><h2>Küldj egy eseményt olvasó nélkül</h2>
+<p>Friss induláskor még nincs notify. Ha korábban indítottad, most állítsd le a <code>docker compose stop notify</code> paranccsal. Tippelj, mit fog válaszolni a bank!</p>
+<pre>curl.exe -i -X POST "http://127.0.0.1:3210/payments?amount=2500"
+docker compose logs --tail 8 bank</pre>
+<p>A curl.exe a kliensed. A -i megmutatja a státuszt és a fejléceket, a -X POST megadja a műveletet. Itt az összeg az URL-ben utazik, hogy elsőre ne kelljen JSON-t idézőjelezned a terminálban. Ha böngészőből csak megnyitod a címet, az GET lesz, amit ez a példa 404-gyel elutasít.</p>
+<pre>HTTP/1.1 202 Accepted
+...
+{"id":"78b08efc-dc2a-44f9-b7ec-bcf750223bcf","amount":2500,"currency":"HUF"}</pre>
+<p>A saját id-d eltér. Másold ki vagy írd fel az első nyolc karakterét. Keresd a SENT után is. A 202 itt annyit igazol, hogy a bank megkapta a Kafka visszaigazolását. Az értesítő még el sem indult!</p>
+<details><summary>Nézz bele közvetlenül a Kafka naplójába</summary>
+<pre>docker compose exec kafka /opt/kafka/bin/kafka-console-consumer.sh --bootstrap-server kafka:9092 --topic demo.payments --from-beginning --max-messages 1 --timeout-ms 10000</pre>
+<p>Az exec a már futó konténerben indít egy parancsot. Ez egy külön olvasó, amely az első elérhető rekordot írja ki, majd kilép. Régebbi indításnál ez korábbi fizetés is lehet. Az olvasás után a rekord megmarad.</p></details></article>
+
+<article><h2>Kapcsold be a második szolgáltatást</h2>
+<details><summary>notify.js · teljes fájl</summary><pre>const { connect, topic } = require("./kafka");
+
+async function start() {
+  const kafka = await connect("notify");
+  const consumer = kafka.consumer({ groupId: "notify-v1" });
+  await consumer.connect();
+  process.once("SIGTERM", () => consumer.disconnect());
+  await consumer.subscribe({ topic, fromBeginning: true });
+
+  await consumer.run({
+    eachMessage: async ({ partition, message }) => {
+      const event = JSON.parse(message.value.toString("utf8"));
+      console.log("RECEIVED", event.id, event.amount, event.currency,
+        "partition", partition, "offset", message.offset);
+    }
+  });
+}
+
+start().catch(error => {
+  console.error(error);
+  process.exit(1);
+});</pre></details>
+<p>A notify egy folyamatosan futó háttérprogram. Nincs HTTP-végpontja, mert ő kezdeményezi a kapcsolatot a Kafkával.</p>
+<ol><li>A <code>groupId</code> az olvasócsapat neve. A Kafka csoportonként és partíciónként tartja nyilván, honnan kell folytatni. A SIGTERM a Docker leállítási jelzése. Erre a fogyasztó bontja a kapcsolatot, így szabályosan kiléphet a csoportból.</li>
+<li>A subscribe kiválasztja a topicot. A fromBeginning akkor kér olvasást a legrégebbi elérhető rekordtól, amikor nincs érvényes mentett pozíció. Meglévő pozíciónál onnan folytatja.</li>
+<li>A run elindítja az olvasást. Az eachMessage egy átadott függvény, amelyet a KafkaJS minden rekordhoz meghív. A kapcsos zárójel itt a kapott objektumból emeli ki a partition és a message mezőt.</li>
+<li>A value bájtokból áll. A toString szöveget csinál belőlük, a JSON.parse pedig újra objektumot. Most már használható az event.amount. A példában csak a saját bankunk érvényes üzeneteire számítunk.</li></ol>
+<pre>docker compose up -d --build notify
+docker compose logs -f notify</pre>
+<p>A -f folyamatosan követi a naplót. Várd meg a Consumer has joined the group sort, majd keresd a korábbi azonosítódat. Az első üres naplóba küldött rekord így nézhet ki.</p>
+<pre>RECEIVED 78b08efc-dc2a-44f9-b7ec-bcf750223bcf 2500 HUF partition 0 offset 0</pre>
+<p>Az offset a rekordon belül látható sorszám az adott partícióban. A 0 az első pozíció. A <b>Ctrl+C</b> most csak a napló követését zárja be. Ellenőrizd a <code>docker compose ps</code> paranccsal, hogy mindhárom konténer fut.</p></article>
+<article><h2>Állítsd le az értesítőt, és mérd meg a lemaradást</h2>
+<p>Most már van egy olvasócsoportunk mentett pozícióval. A KafkaJS alapértelmezés szerint automatikusan rögzíti a feldolgozott pozíciót. Először nézd meg az alábbi paranccsal, hogy a LAG nulla-e.</p>
+<pre>docker compose exec -T kafka /opt/kafka/bin/kafka-consumer-groups.sh --bootstrap-server kafka:9092 --describe --group notify-v1</pre>
+<p>A CURRENT-OFFSET a csoport mentett következő pozíciója, a LOG-END-OFFSET a napló vége. A kettő különbsége itt megmutatja a lemaradást. Ha az első rekordot feldolgoztuk és a pozíciót elmentettük, 1, 1 és 0 látszik.</p>
+<pre>docker compose stop notify
+curl.exe -i -X POST "http://127.0.0.1:3210/payments?amount=4200"
+docker compose exec -T kafka /opt/kafka/bin/kafka-consumer-groups.sh --bootstrap-server kafka:9092 --describe --group notify-v1</pre>
+<p>A „no active members” figyelmeztetés rendben van, hiszen te állítottad le az olvasót. Keresd a LAG oszlopot. A friss esemény már megvan, de a csoport még az előző pozíción áll. A bank közben válaszolni tudott.</p>
+<pre>docker compose start notify
+docker compose logs -f notify</pre>
+<p>Várd meg a <b>4200 HUF</b> sort az új azonosítóval. A csoport újraszerveződése (rebalance) akár fél percig is tarthat. Ctrl+C után ismételd meg a mérést.</p>
+<pre>docker compose exec -T kafka /opt/kafka/bin/kafka-consumer-groups.sh --bootstrap-server kafka:9092 --describe --group notify-v1</pre>
+<details><summary>Milyen számokat várjak?</summary><pre>                 mentett    vége    lag
+első után           1         1      0
+leállítva + küldés  1         2      1
+újra feldolgozva    2         2      0</pre>
+<p>Ha korábban többet küldtél, a pozíciók nagyobbak lesznek. A változást figyeld. Ha a notify a kiírás után, de a mentés előtt leáll, egy rekordot újra is kaphat. Ezért éles rendszerben az eseményazonosító alapján külön gondoskodnánk arról, hogy ugyanazt az értesítést csak egyszer küldjük ki.</p></details></article>
+
+<article><h2>Próbálj hibát okozni, aztán írj saját kódot</h2>
+<p><b>Első feladat.</b> Tippeld meg a státuszt és azt, hogy változik-e a napló vége.</p>
+<pre>curl.exe -i -X POST "http://127.0.0.1:3210/payments?amount=-1"
+docker compose exec -T kafka /opt/kafka/bin/kafka-consumer-groups.sh --bootstrap-server kafka:9092 --describe --group notify-v1</pre>
+<details><summary>Megoldás és indoklás</summary>A 400-as választ a bank adja. Az amount kisebb nullánál, ezért a return miatt nem készül esemény. A LOG-END-OFFSET változatlan.</details>
+<p><b>Második feladat.</b> Írd át a notify.js-t úgy, hogy 10 000 Ft-tól külön „Nagy összeg” jelzést is írjon ki. Melyik sor után tudsz már az összegre hivatkozni?</p>
+<details><summary>Segítség és megoldás</summary><p>A JSON.parse sor után, az eachMessage függvényen belül szúrd be ezt a részt. A meglévő RECEIVED kiírást hagyd meg.</p>
+<pre>if (event.amount >= 10000) {
+  console.log("Nagy összeg", event.id);
+}</pre></details>
+<p>Mentsd el a fájlt. A COPY építéskor másolt, ezért a sima restart a régi kódot futtatná. Építsd újra csak az értesítőt, majd teszteld a határérték két oldalát.</p>
+<pre>docker compose up -d --build notify
+curl.exe -i -X POST "http://127.0.0.1:3210/payments?amount=9999"
+curl.exe -i -X POST "http://127.0.0.1:3210/payments?amount=10000"
+docker compose logs -f notify</pre>
+<p>Két új RECEIVED sort és pontosan egy új jelzést keress. Ctrl+C-vel lépj ki a követésből.</p>
+<details><summary>Extra kihívás · Mi lenne egy másik olvasócsoporttal?</summary><p>Írd át a notify-v1 nevet audit-v1-re, majd építsd újra a notify-t. Ha ez a csoport még sosem futott, a fromBeginning miatt a megőrzött régi rekordokat is kiolvassa. Ezután állítsd vissza a nevet és építsd újra. Így láthatod, hogy a mentett pozíció a csoporthoz tartozik.</p></details></article>
+
+<article id="help"><h2>Hibakeresés, szünet és folytatás</h2>
+<pre>docker compose ps -a
+docker compose logs --tail 30 kafka
+docker compose logs --tail 30 bank
+docker compose logs --tail 30 notify</pre>
+<ul><li><b>no configuration file / db és ui is megjelent</b> · Nézd meg a Get-Location eredményét. A duo mappából dolgozz.</li>
+<li><b>Cannot connect / pipe hiba</b> · Indítsd el a Docker Desktopot és várd meg a Server részt a docker version kimenetében.</li>
+<li><b>Port is already allocated</b> · Ha a 3210 foglalt, a compose.yaml bal oldali 3210 számát cseréld 3211-re, majd docker compose up -d bank. A curl címében is 3211 kell.</li>
+<li><b>Connection refused</b> · Keresd a READY bank sort. Ha a konténer kilépett, a logs bank végén látható az ok. A gépeden 127.0.0.1:3210, a Docker-hálózaton bank:3000 a cél.</li>
+<li><b>Group coordinator is not available</b> · Friss indításkor átmenetileg megjelenhet. Keresd utána a Consumer has joined the group sort. Ha egy perc után sincs ott, nézd meg a kafka naplóját és a healthy állapotot, majd próbáld a docker compose restart notify parancsot.</li>
+<li><b>202, de nincs új kiírás</b> · Ellenőrizd a csoport lemaradását és a topic nevét. Ha nulla a lag, a régi üzenet már feldolgozott lehet. Küldj új összeget és az új id-t keresd.</li></ul>
+<p>Szünethez használd ezt. A konténerek megmaradnak, a folyamatok leállnak.</p>
+<pre>docker compose stop</pre>
+<p>Legközelebb így indítsd együtt az egészet. Az első kör lépéseit már ismered.</p>
+<pre>docker compose up -d --build --wait
+docker compose logs -f bank notify</pre>
+<p>A <code>docker compose down</code> eltávolítja a konténereket és a hálózatot. Ebben a laborban nincs külön beállított tartós Kafka-adattár, így ezt csak akkor használd, ha a korábbi gyakorlóeseményekre már nincs szükséged.</p>
+<details><summary>El tudod mondani saját szavaiddal, mire volt jó a Kafka?</summary><p>A banknak elég volt eltároltatnia az eseményt. A notify később is fel tudta dolgozni. Ezért cserébe külön figyelni kell a lemaradásra, a hibákra, az ismétlődő feldolgozásra és arra, meddig őrzi meg a Kafka az adatokat.</p></details></article>
+<p><a href="https://github.com/horvathleventee/gyaki/tree/main/duo">Forrásfájlok a GitHubon</a> · <a href="START.html#10">Vissza a tanfolyamhoz</a></p></main>
+<script>
+const chapters = [...document.querySelectorAll("article")];
+const progress = document.querySelector("progress");
+progress.max = chapters.length;
+function update(){
+  progress.value = document.querySelectorAll("article input:checked").length;
+  document.getElementById("count").textContent = progress.value + " / " + chapters.length + " lépés kész";
+}
+chapters.forEach((chapter,i)=>{
+  chapter.id ||= "step"+(i+1);
+  const title = chapter.querySelector("h2");
+  title.prepend((i+1)+". ");
+  const a = document.createElement("a");
+  a.href = "#"+chapter.id;
+  a.textContent = title.textContent;
+  document.getElementById("toc").append(a,document.createElement("br"));
+  const label = document.createElement("label");
+  const box = document.createElement("input");
+  box.type = "checkbox";
+  const key = "minibank.duo."+chapter.id;
+  try { box.checked = localStorage.getItem(key)==="true" } catch {}
+  box.onchange=()=>{update();try{localStorage.setItem(key,String(box.checked))}catch{}};
+  label.append(box," Ezt a lépést megcsináltam");
+  chapter.append(label);
+});
+update();
+document.querySelectorAll("pre").forEach(pre=>{
+  if(!/^(docker |curl.exe|Get-Location|git pull)/.test(pre.textContent))return;
+  const btn = document.createElement("button");
+  btn.textContent="Parancsok másolása";
+  btn.onclick=async()=>{
+    try{await navigator.clipboard.writeText(pre.textContent);btn.textContent="Kimásolva ✓"}
+    catch{btn.textContent="Jelöld ki a parancsokat, majd Ctrl+C"}
+  };
+  pre.after(btn);
+});
+</script></html>
