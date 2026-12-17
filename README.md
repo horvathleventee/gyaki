@@ -1,5 +1,13 @@
 # MiniBank • indulás
 
+**[Teljes projekt letöltése ZIP-ben](https://github.com/horvathleventee/gyaki/archive/refs/heads/main.zip)** · [TypeScript online](https://gyaki.vercel.app/typescript) · [Online feladattár](https://gyaki.vercel.app/practice)
+
+A nyilvános ZIP-hez nem kell GitHub-fiók vagy Git. Csomagold ki az egészet, majd nyisd meg a **gyaki-main/ts-lab/index.html** fájlt. A 30 TypeScript-feladat és a fordító offline működik. A teljes ts-lab mappát tartsd együtt. A többi helyi backend- és Docker-labor külön telepítést igényel.
+
+Az első hat feladattal kezdj. A TypeScript-mentés a saját böngésződben marad, gépváltáshoz a Használat céges gépen és offline részben ments JSON-fájlba. A fájlt a másik gépen ugyanott töltheted be.
+
+Fejlesztéshez a gyökérben az npm ci után a node ts-lab/bundle.cjs újraépíti a mellékelt TypeScript-fordítót, a node ts-lab/check.cjs ellenőrzi a példákat.
+
 A webes tananyag buildje a `node build-web.cjs` paranccsal készül a web-dist könyvtárba. Vercelen a vercel.json vezérli a telepítést. Az online HTTP-labor szimuláció, a jegyzetek és a haladás böngészőnként külön tárolódnak. A valódi Node.js és Docker labor helyben vagy Codespacesben indítható. A tároló nyilvános, csak fiktív adatot tölts fel.
 
 **[Laptopos indítás és mentés](LAPTOP.md)** · [Meglévő Codespace megnyitása](https://github.com/codespaces) · [Első indítás](https://codespaces.new/horvathleventee/gyaki)

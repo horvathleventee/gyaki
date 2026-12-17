@@ -1,0 +1,229 @@
+<!doctype html>
+<html lang="hu">
+  <meta charset="utf-8" /><meta
+    name="viewport"
+    content="width=device-width,initial-scale=1"
+  /><title>TypeScript · MiniBank</title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      margin: 0;
+      background: #f2f6f3;
+      color: #12383a;
+      font: 16px/1.6 system-ui;
+    }
+    header {
+      background: #103033;
+      color: white;
+    }
+    header a {
+      color: #c3f4dc;
+    }
+    nav,
+    main {
+      max-width: 1120px;
+      margin: auto;
+      padding: 20px;
+    }
+    nav,
+    .row {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    nav strong {
+      margin-right: auto;
+    }
+    h1,
+    h2 {
+      line-height: 1.2;
+    }
+    section,
+    aside,
+    details {
+      background: white;
+      border: 1px solid #d5dfd9;
+      padding: 18px;
+      border-radius: 14px;
+      margin: 12px 0;
+    }
+    article {
+      display: grid;
+      grid-template-columns: 280px 1fr;
+      gap: 18px;
+    }
+    article > * {
+      min-width: 0;
+    }
+    aside {
+      align-self: start;
+    }
+    button,
+    select {
+      cursor: pointer;
+      color: inherit;
+      background: white;
+      border: 1px solid #9dbbb4;
+      border-radius: 8px;
+      font: inherit;
+      padding: 8px 12px;
+      max-width: 100%;
+    }
+    button:hover,
+    button[aria-current="true"] {
+      background: #d6f7e8;
+    }
+    button:disabled {
+      opacity: 0.5;
+    }
+    #list button {
+      width: 100%;
+      text-align: left;
+      margin: 3px 0;
+      font-size: 15px;
+    }
+    #run {
+      background: #08664f;
+      color: white;
+      font-weight: bold;
+    }
+    pre,
+    textarea {
+      width: 100%;
+      font:
+        15px/1.6 Consolas,
+        monospace;
+      padding: 14px;
+      border: 0;
+      border-radius: 9px;
+      white-space: pre-wrap;
+      overflow-wrap: anywhere;
+      background: #102e31;
+      color: #cef5db;
+    }
+    textarea {
+      min-height: 180px;
+      resize: vertical;
+      margin: 8px 0;
+    }
+    progress {
+      width: 100%;
+      accent-color: #08664f;
+    }
+    summary {
+      cursor: pointer;
+      font-weight: 600;
+    }
+    small {
+      color: #3b625e;
+    }
+    #result {
+      background: #eef4f1;
+      color: #12383a;
+    }
+    input {
+      max-width: 100%;
+    }
+    a {
+      color: #08664f;
+    }
+    @media (max-width: 750px) {
+      article {
+        display: block;
+      }
+      #list {
+        max-height: 175px;
+        overflow: auto;
+      }
+      main {
+        padding: 10px;
+      }
+    }
+  </style>
+  <header>
+    <nav>
+      <strong>MiniBank / TypeScript</strong
+      ><a href="https://gyaki.vercel.app/practice">Online feladattár</a
+      ><a
+        href="https://github.com/horvathleventee/gyaki/archive/refs/heads/main.zip"
+        >GitHub ZIP ↓</a
+      >
+    </nav>
+  </header>
+  <main>
+    <h1>TypeScript az első típustól a két számláig</h1>
+    <p>
+      Öt blokk, blokkonként hat feladat. Első napra elég az első blokk. Futtasd
+      a kezdőkódot, figyeld meg a hibát, majd javítsd. Ha elakadsz, nyisd le a
+      magyarázatot.
+    </p>
+    <details>
+      <summary>Használat céges gépen és offline</summary>
+      <p>
+        A ZIP-et csomagold ki teljesen, majd a
+        <b>gyaki-main → ts-lab → index.html</b> fájlt nyisd meg a böngészőben. A
+        mappa maradjon együtt. A fordító a csomag része. A gyakorló a
+        böngésződben ment, másik gépre a JSON-mentést vidd át. Betöltéskor a
+        fájlban szereplő feladatok felülírják a helyi változatukat.
+      </p>
+      <div class="row">
+        <button id="export">Mentés fájlba</button
+        ><label
+          >Betöltés <input type="file" id="import" accept=".json"
+        /></label>
+      </div>
+      <p id="notice"></p>
+    </details>
+    <p id="progress"></p>
+    <progress id="bar" max="30" aria-label="Megoldott feladatok"></progress>
+    <article>
+      <aside>
+        <label for="group">Tanulási blokk</label
+        ><select id="group">
+          <option>1 · Alaptípusok</option>
+          <option>2 · Objektum és függvény</option>
+          <option>3 · Keresés és szűrés</option>
+          <option>4 · API és típusok</option>
+          <option>5 · Generikus és async</option>
+        </select>
+        <div id="list"></div>
+      </aside>
+      <section>
+        <small id="number"></small>
+        <h2 id="title"></h2>
+        <p id="brief"></p>
+        <pre id="base"></pre>
+        <p id="intro"></p>
+        <label for="code"><b>A megoldásod</b></label
+        ><textarea id="code" spellcheck="false" autocapitalize="off"></textarea>
+        <div class="row">
+          <button id="run">Ellenőrzés</button
+          ><button id="reset">Kezdőkód</button
+          ><button id="next">Következő →</button>
+        </div>
+        <pre role="status" id="result">Betöltés…</pre>
+        <details id="help">
+          <summary>Hogyan kezdjek hozzá?</summary>
+          <p id="hint"></p>
+        </details>
+        <details id="answer">
+          <summary>Mintamegoldás</summary>
+          <pre id="solution"></pre>
+          <button id="use">Betöltés a szerkesztőbe</button>
+        </details>
+        <small
+          >TypeScript 5.9.3 · strict mód · Ctrl+Enter a futtatáshoz. A
+          típusfeladatok az elvárt típust, a függvények a fordítást és a
+          megadott példák eredményét ellenőrzik.</small
+        >
+      </section>
+    </article>
+  </main>
+  <script src="tasks.js"></script>
+  <script src="engine.js"></script>
+  <script src="runner.js"></script>
+  <script src="ui.js"></script>
+</html>

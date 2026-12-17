@@ -1,6 +1,7 @@
 const http = require("node:http");
 const fs = require("node:fs");
 const files = new Set([
+  "ts-lab/tasks.js","ts-lab/engine.js","ts-lab/runner.js","ts-lab/ui.js","typescript.html",
   "more.js","cards.js","modes.js","studio.html","studio.js",
   "practice.html",
   "practice.js",
@@ -65,7 +66,7 @@ http
           ? "text/javascript"
           : "text/plain";
     res.writeHead(200, { "Content-Type": type + "; charset=utf-8" });
-    const body = fs.readFileSync(file, "utf8");
+    const body = file==="typescript.html" ? fs.readFileSync("ts-lab/index.html","utf8").replaceAll('src="','src="ts-lab/') : fs.readFileSync(file, "utf8");
     res.end(
       process.env.CODESPACES
         ? body
