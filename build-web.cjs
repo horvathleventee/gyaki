@@ -1,6 +1,7 @@
 const fs = require("node:fs");
 const path = require("node:path");
 const files = [
+  "more.js","cards.js","modes.js","studio.html","studio.js",
   "practice.html",
   "practice.js",
   "practice-tasks.js",

@@ -334,7 +334,7 @@
 <a href="README.md">Indulás</a>　<a href="LABOR.md">Labor és hibajegyek</a>　<a href="megoldas/PLUSZ.md">Extra megoldások</a>
 <small>${num(n)}. nap　 /　 ${title}　 /　 90–120 perc</small>
 <h1>${q}</h1>
-<section><b><a href="practice.html">Online feladattár · 24 feladat, 8 témakör</a></b><br>Kódolj a böngészőben · három nehézségi szint · azonnali ellenőrzés · mentés laptopra</section>
+<section><b><a href="practice.html">Online feladattár · 114 feladat</a></b><br><a href="studio.html">Kód lépésenként és 14 napos projekt</a> · Kódolj a böngészőben · három nehézségi szint · azonnali ellenőrzés · mentés laptopra</section>
 ${[8,9,10,11,12,13,14].includes(Number(n))?'<section><b><a href="duo.html">Két Node.js szolgáltatás és Kafka Dockerben</a></b><br>10 lépés a próbakéréstől az értesítésig · valódi konténerekkel</section>':''}
 ${({5:['rest'],7:['graphql'],8:['soap','docker'],9:['kafka'],10:['kafka'],11:['kafka'],12:['graphql','kafka'],13:['kafka'],14:['kafka']}[n]||[]).map(k=>'<section><b><a href="'+k+'-lecke.html">'+({rest:'REST az alapoktól · kérés, válasz és a lookup',graphql:'GraphQL · 12 fejezet és szerkesztő',soap:'SOAP · XML és hibaválaszok',docker:'Docker · a saját környezeted lépésenként',kafka:'Kafka · az eseménytől az értesítésig'})[k]+'</a></b><br><a href="'+(k==='rest'?'REST.html':k+'-lecke.html#labor')+'">Interaktív próba</a></section>').join('')}
 <details><summary>Tanulás másik gépen · mentés és betöltés</summary>

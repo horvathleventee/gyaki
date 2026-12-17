@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="hu">
+  <meta charset="utf-8" /><meta
+    name="viewport"
+    content="width=device-width,initial-scale=1"
+  /><title>Fejlesztői műhely · MiniBank</title
+  ><link rel="stylesheet" href="lesson.css" /><style>
+    h1,
+    h2 {
+      line-height: 1.2;
+    }
+    summary,
+    code {
+      overflow-wrap: anywhere;
+    }
+    input {
+      max-width: 100%;
+    }
+    #trace {
+      border-left: 6px solid #56bb94;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+    }
+    td,
+    th {
+      text-align: left;
+      padding: 7px;
+      border-bottom: 1px solid #ccc;
+      overflow-wrap: anywhere;
+    }
+    tr:last-child {
+      background: #d6f7e8;
+    }
+    section {
+      overflow: auto;
+    }
+  </style>
+  <header>
+    <nav>
+      <a href="practice.html">← Feladattár</a
+      ><a href="#project">14 napos projekt</a
+      ><a href="#notes">Szakmai jegyzetek</a>
+    </nav>
+  </header>
+  <main>
+    <h1>Fejlesztői műhely</h1>
+    <section id="trace">
+      <h2>Kód lépésenként</h2>
+      <p>
+        Válassz műveletet, írd át a számokat, majd tippeld meg az eredményt. A
+        táblázat minden lépés után megmutatja, mi változott.
+      </p>
+      <div class="row">
+        <label
+          >Művelet
+          <select id="op">
+            <option>for</option>
+            <option>find</option>
+            <option>map</option>
+            <option>filter</option>
+            <option>reduce</option>
+            <option>async/await</option>
+          </select></label
+        ><label>Számok <input id="nums" value="10,20,30" /></label>
+      </div>
+      <pre id="snippet"></pre>
+      <div class="row">
+        <button id="back">← Vissza</button
+        ><button id="forward">Következő lépés →</button
+        ><button id="reset">Elölről</button>
+      </div>
+      <p id="reason" role="status"></p>
+      <table>
+        <thead>
+          <tr>
+            <th>Lépés</th>
+            <th>Aktuális érték</th>
+            <th>Állapot</th>
+          </tr>
+        </thead>
+        <tbody id="rows"></tbody>
+      </table>
+    </section>
+    <h2 id="project">Saját banki backend 14 nap alatt</h2>
+    <p>
+      A helyi projekthez Node.js, VS Code és Docker Desktop kell.
+      <a
+        href="https://github.com/horvathleventee/gyaki/archive/refs/heads/main.zip"
+        >Töltsd le a mintát</a
+      >, csomagold ki, majd a gyaki-main mappában futtasd az
+      <code>npm.cmd ci</code> parancsot. A leírásban ezt a mappát hívjuk
+      gyökérnek. Készíts benne egy üres <code>sajat</code> mappát. Ott épül a
+      saját alkalmazásod. A minta fájljai és a telepített csomagok végig
+      elérhetők maradnak.
+    </p>
+    <p>
+      Naponta először próbáld meg a feladatot, utána nyisd le a mintát. Az
+      online rész pipáit te állítod. A valódi szervert a gépeden futtatod. A
+      fájlhivatkozások a teljes mintakódot mutatják.
+    </p>
+    <progress id="done" max="14" aria-label="Projekt haladása"></progress>
+    <span id="counter"></span>
+    <div id="days"></div>
+    <h2 id="notes">Szakmai jegyzetek és mini feladatok</h2>
+    <div id="guides"></div>
+  </main>
+  <script src="studio.js"></script>
+</html>
