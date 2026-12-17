@@ -1,0 +1,73 @@
+<!doctype html><html lang="hu"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>GraphQL · MiniBank</title><link rel="stylesheet" href="lesson.css"></head><body data-topic="graphql">
+<header><nav><a href="START.html#7">◈ MiniBank</a><a  href="rest-lecke.html">REST</a><a aria-current="page" href="graphql-lecke.html">GraphQL</a><a  href="kafka-lecke.html">Kafka</a><a  href="soap-lecke.html">SOAP</a><a  href="docker-lecke.html">Docker</a></nav></header>
+<main><small>7. nap · GraphQL</small><h1>Hogyan kérsz egyetlen mezőt, majd két számlát egyszerre?</h1>
+<div class="row"><a class="cta" href="#labor">GraphQL szerkesztő</a><a href="START.html#7">Vissza a feladathoz</a></div>
+<details open id="toc"><summary>Mit érdemes sorban átnézned?</summary><ol><li><a href="#p0">Milyen problémát old meg?</a></li><li><a href="#p1">Olvassuk végig az első queryt</a></li><li><a href="#p2">Honnan tudod, mit kérhetsz?</a></li><li><a href="#p3">Mit jelent a felkiáltójel?</a></li><li><a href="#p4">Változók az űrlapból</a></li><li><a href="#p5">Mi utazik a hálózaton?</a></li><li><a href="#p6">Mit csinál a resolver?</a></li><li><a href="#p7">Listák, kapcsolatok és az N+1 probléma</a></li><li><a href="#p8">Alias, fragment és feltételes mező</a></li><li><a href="#p9">Mutation és az átutalás</a></li><li><a href="#p10">Hiba HTTP 200 mellett</a></li><li><a href="#p11">Subscription, sémafelderítés és a 7. feladat</a></li></ol></details>
+<article id="p0"><h2>1. Milyen problémát old meg?</h2><p>A mobilbank kezdőlapjára csak az egyenleg kell. A részletes nézetre az azonosító is. A MiniBank REST végpontja mindkét mezőt visszaadja. A GraphQL-ben a kliens a szerver által engedélyezett mezőkből összeállítja a kért választ. A GraphQL egy lekérdezőnyelv és végrehajtási rendszer. Az adat mögötte származhat SQL-ből, egy másik API-ból vagy a böngésző memóriájából.</p><pre>GET /accounts/ACC-001
+→ {"id":"ACC-001","balance":150000}
+
+{ account(id:"ACC-001") { balance } }
+→ {"data":{"account":{"balance":150000}}}</pre><p>A második válasz alakja követi a kérés kapcsos zárójeleit. A data a GraphQL válaszának külső mezője. Az account alatt most csak a balance jelenik meg. Az adatbázis ettől még nem feltétlenül olvas kevesebb oszlopot, az a szerver megvalósításán múlik.</p><div class="row"><a href="#labor">GraphQL szerkesztő</a><a href="#toc">Tartalom</a></div></article>
+<article id="p1"><h2>2. Olvassuk végig az első queryt</h2><p>A query olvasási művelet. A Get a művelet általad adott neve, így a naplóban felismerhető. A külső kapcsos zárójel a kért mezőket fogja össze. Az account a séma egyik lekérhető mezője, a zárójelben az id argumentum mondja meg, melyik számlát kéred.</p><pre>query Get {
+  account(id: "ACC-001") {
+    id
+    balance
+  }
+}</pre><p>Az első id után kettőspont és érték van. Ez bemenet. A második id önálló sorban áll. Ez kimenet. Ha a második id sort kiveszed, továbbra is ugyanazt a számlát keresed, csak a válaszból marad ki az azonosító. A sortörés olvashatóvá teszi, egy sorban is érvényes.</p><div class="row"><a href="#labor">GraphQL szerkesztő</a><a href="#toc">Tartalom</a></div></article>
+<article id="p2"><h2>3. Honnan tudod, mit kérhetsz?</h2><p>A séma az API típusaival írja le a szerződést. A type egy objektumtípus. A Query a lekérdezések belépési pontja. A kisbetűs account a mező neve, a nagybetűs Account az eredmény típusa. A név számít, a Balance és a balance különböző mező lenne.</p><pre>type Account { id: ID!, balance: Int! }
+type Query {
+  account(id: ID!): Account
+  transfers: [Transfer!]!
+}</pre><p>Az ID azonosító, a válaszban szövegként jelenik meg. Az Int 32 bites előjeles egész. A String szöveg, a Boolean logikai érték, a Float lebegőpontos szám. Az objektumnál ki kell választani legalább egy belső mezőt. Az egyszerű értékeknél, például a balance után nem írhatsz újabb mezőlistát.</p><div class="row"><a href="#labor">GraphQL szerkesztő</a><a href="#toc">Tartalom</a></div></article>
+<article id="p3"><h2>4. Mit jelent a felkiáltójel?</h2><p>A ! azt jelenti, hogy az adott helyen nem lehet null. Az id: ID! kötelező argumentum. Az account visszatérési típusa Account felkiáltójel nélkül, ezért az egész számla lehet null. Egy létező Account balance mezőjének viszont értéket kell adni.</p><pre>[Transfer]    → null, [], [null] is lehetséges
+[Transfer!]   → null vagy lista, benne nincs null
+[Transfer]!   → mindig lista, benne lehet null
+[Transfer!]!  → mindig lista, benne nincs null</pre><p>A [] mind a négy esetben megengedett. A null és a nulla különböző dolgok. Ha egy kötelező mező hibára fut, a null érték a legközelebbi nullázható szülőig terjedhet. Így akár egy teljes objektum is kieshet a válaszból.</p><div class="row"><a href="#labor">GraphQL szerkesztő</a><a href="#toc">Tartalom</a></div></article>
+<article id="p4"><h2>5. Változók az űrlapból</h2><p>Ha a felhasználó másik számlát választ, elég a bemenetet cserélni. A művelet fejlécében deklarálod a változót a $ jellel. A mező argumentumában erre hivatkozol. Az értéket külön JSON objektumban adod át.</p><pre>query Get($id: ID!) {
+  account(id: $id) { id balance }
+}
+
+Változók külön mezőben
+{"id":"ACC-002"}</pre><p>A Get utáni zárójel azt írja le, mit fogad a művelet. Az account utáni zárójel továbbadja az értéket a szerver mezőjének. A JSON kulcsában nincs dollárjel. Ha az argumentum id: "$id" lenne, akkor szó szerint a $id szöveget keresnéd.</p><div class="row"><a href="#labor">GraphQL szerkesztő</a><a href="#toc">Tartalom</a></div></article>
+<article id="p5"><h2>6. Mi utazik a hálózaton?</h2><p>A Node.js laborban a GraphQL is HTTP-n keresztül érhető el. A kliens POST kérést küld a /graphql végpontra. A JSON-ban a query egy szöveg, a variables egy objektum. A POST metódusból önmagában még nem derül ki, hogy olvasol vagy átutalsz.</p><pre>POST /graphql HTTP/1.1
+Content-Type: application/json
+
+{
+  "query":"query Get($id: ID!) { account(id: $id) { balance } }",
+  "variables":{"id":"ACC-001"}
+}</pre><p>A query nevű JSON mezőbe mutation szövege is kerülhet. A valódi labor címe http://127.0.0.1:3001/graphql. Egy dokumentumban több névvel ellátott művelet is lehet, ilyenkor az operationName választ közülük. A jelenlegi MiniBank controller csak a query és variables mezőt továbbítja, ezért itt kérésenként egy műveletet küldj.</p><div class="row"><a href="#labor">GraphQL szerkesztő</a><a href="#toc">Tartalom</a></div></article>
+<article id="p6"><h2>7. Mit csinál a resolver?</h2><p>A szerver először értelmezi a szöveget, majd összeveti a sémával. Ismeretlen mezőnél már a végrehajtás előtt hiba lesz. Ezután a változók értékeit is ellenőrzi. A resolver az a függvény, amely előállítja egy mező értékét.</p><pre>account: ({ id }) => this.bank.account(id)
+
+// Ugyanaz hosszabban
+account: (args) => {
+  return this.bank.account(args.id);
+}</pre><p>A kapcsos zárójel itt JavaScript objektumból emeli ki az id értéket. A bank.account elvégzi a keresést. Ha Promise-t ad, a GraphQL bevárja. A kapott objektum id és balance tulajdonságait az alapértelmezett mezőfeloldás ki tudja olvasni. A labor/transaction.ts fájlban keresd a rootValue részt.</p><div class="row"><a href="#labor">GraphQL szerkesztő</a><a href="#toc">Tartalom</a></div></article>
+<article id="p7"><h2>8. Listák, kapcsolatok és az N+1 probléma</h2><p>A transfers több átutalást ad vissza. A belső mezőlista minden elemre vonatkozik. Más API-k kínálhatnak egymásba ágyazott mezőket is. A lenti második rész csak egy elképzelt bővítés, a MiniBank Account típusában nincs transfers mező.</p><pre>query Lista { transfers { id amount status } }
+
+# Csak bővített sémán lenne érvényes
+{ account(id:"ACC-001") { transfers { amount } } }</pre><p>Ha egy resolver 20 számlát olvas ki, majd mindegyikhez külön kér tranzakciókat, egyetlen HTTP-kérés mögött 21 adatbázis-lekérdezés is lehet. Ezt nevezik N+1 problémának. A szerver csoportosítással és kérésenkénti gyorsítótárazással csökkentheti a hívásokat. Lapozást is csak akkor kérhetsz, ha a séma támogatja.</p><div class="row"><a href="#labor">GraphQL szerkesztő</a><a href="#toc">Tartalom</a></div></article>
+<article id="p8"><h2>9. Alias, fragment és feltételes mező</h2><p>Ugyanazt az account mezőt két eltérő argumentummal két néven kérheted le. A kuldo és fogado alias, vagyis válaszbeli név. A fragment egy adott típushoz tartozó ismételhető mezőlista. A három pont beilleszti azt a kijelölt helyre.</p><pre>query Par {
+  kuldo: account(id:"ACC-001") { ...Adatok }
+  fogado: account(id:"ACC-002") { ...Adatok }
+}
+fragment Adatok on Account { id balance }</pre><p>Alias nélkül a két különböző eredmény ugyanazon a kulcson ütközne. Ha a felület kapcsolót kínál, a balance @include(if: $mutat) csak igaz értéknél kéri a mezőt. A $mutat típusa Boolean! legyen. A @skip(if: ...) igaz esetén kihagyja a mezőt.</p><div class="row"><a href="#labor">GraphQL szerkesztő</a><a href="#toc">Tartalom</a></div></article>
+<article id="p9"><h2>10. Mutation és az átutalás</h2><p>A mutation az adatot módosító művelet belépési pontja. A from, to és amount a szükséges bemenetek. Az eredménymezőket külön kiválasztod, így a kliens rögtön megkaphatja a tranzakció azonosítóját és státuszát. Az alábbi példát a böngészőben fiktív adatokon futtathatod.</p><pre>mutation Utal($n: Int!) {
+  transfer(from:"ACC-001", to:"ACC-002", amount:$n) {
+    id amount status
+  }
+}
+
+{"n":25000}</pre><p>A gyakorlatban a kliens például egy TransferInput objektumot is küldhetne, ha a séma ilyen input típust definiálna. Itt külön argumentumok vannak. A mutation felső szintű mezői sorrendben futnak, de ettől még nincs automatikus adatbázis-tranzakció. A mintaszerverben ezt a BEGIN, COMMIT és ROLLBACK biztosítja.</p><div class="row"><a href="#labor">GraphQL szerkesztő</a><a href="#toc">Tartalom</a></div></article>
+<article id="p10"><h2>11. Hiba HTTP 200 mellett</h2><p>Mindig nézd meg a data mellett az errors tömböt is. A hibás szintaxis, a sémából hiányzó mező vagy a hiányzó kötelező változó megakadályozhatja a végrehajtást. Resolverhibánál viszont a többi független mező sikerülhet.</p><pre>{
+  "data":{"jo":{"balance":150000},"rossz":null},
+  "errors":[{"message":"Nincs ilyen számla","path":["rossz"]}]
+}</pre><p>A message a hiba szövege, a path megmutatja, hol sérült a válasz, a locations a lekérdezés sorára és oszlopára mutathat. A labor GraphQL-kezelője a feldolgozott művelethez HTTP 200-at adhat ilyen hibával is. Ha maga a HTTP-kérés hibás, más státusz jöhet. Próbáld ki a Részleges válasz mintát.</p><div class="row"><a href="#labor">GraphQL szerkesztő</a><a href="#toc">Tartalom</a></div></article>
+<article id="p11"><h2>12. Subscription, sémafelderítés és a 7. feladat</h2><p>A subscription egy hosszabb ideig élő feliratkozás. Például egy új tranzakcióról frissítést kaphat a kliens. Ehhez szerveroldali támogatás és megfelelő kapcsolat kell. A MiniBank sémája csak Query és Mutation gyökértípust kínál. A Kafka a backend szolgáltatások közötti eseményt továbbítja, abból külön fejlesztéssel lehetne kliensértesítés.</p><pre>{ __type(name:"Account") { fields { name } } }
+
+// A feladat/07.ts váza
+export function query(): string {
+  return `query Get($id: ID!) { ... }`;
+}</pre><p>A __type a séma felfedezését segíti, ha az API engedi. A 7. feladatban kizárólag a művelet szövegét kell visszaadnod. A három pont helyére az account mező, az id argumentum és a két kívánt mező kerül. A teszt adja a változókat és futtatja a műveletet. Futtasd az npm test -- 7 parancsot.</p><div class="row"><a href="#labor">GraphQL szerkesztő</a><a href="#toc">Tartalom</a></div></article>
+<section id="labor"><h2>GraphQL szerkesztő</h2><div id="lab"></div></section>
+<p>További olvasnivaló · <a href="https://graphql.org/learn/queries/">GraphQL · lekérdezések</a></p><a href="START.html#7">Vissza a tanfolyamhoz</a></main>
+<script src="graphql-browser.js"></script><script src="gyakorlat.js"></script></body></html>

@@ -1,6 +1,14 @@
 const http = require("node:http");
 const fs = require("node:fs");
 const files = new Set([
+  "rest-lecke.html",
+  "graphql-lecke.html",
+  "soap-lecke.html",
+  "docker-lecke.html",
+  "kafka-lecke.html",
+  "lesson.css",
+  "gyakorlat.js",
+  "graphql-browser.js",
   "START.html",
   "NodeJS.html",
   "Alapok.html",
@@ -43,11 +51,13 @@ http
       res.end();
       return;
     }
-    const type = file.endsWith(".html")
-      ? "text/html"
-      : file.endsWith(".js")
-        ? "text/javascript"
-        : "text/plain";
+    const type = file.endsWith(".css")
+      ? "text/css"
+      : file.endsWith(".html")
+        ? "text/html"
+        : file.endsWith(".js")
+          ? "text/javascript"
+          : "text/plain";
     res.writeHead(200, { "Content-Type": type + "; charset=utf-8" });
     const body = fs.readFileSync(file, "utf8");
     res.end(
@@ -58,4 +68,4 @@ http
         : body,
     );
   })
-  .listen(4173, "127.0.0.1");
+  .listen(Number(process.env.PORT || 4173), "127.0.0.1");

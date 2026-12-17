@@ -1,0 +1,37 @@
+<!doctype html><html lang="hu"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>SOAP és XML · MiniBank</title><link rel="stylesheet" href="lesson.css"></head><body data-topic="soap">
+<header><nav><a href="START.html#8">◈ MiniBank</a><a  href="rest-lecke.html">REST</a><a  href="graphql-lecke.html">GraphQL</a><a  href="kafka-lecke.html">Kafka</a><a aria-current="page" href="soap-lecke.html">SOAP</a><a  href="docker-lecke.html">Docker</a></nav></header>
+<main><small>8. nap · SOAP és XML</small><h1>Honnan tudod, hogy sikerült a számlalekérés?</h1>
+<div class="row"><a class="cta" href="#labor">XML-kérés kipróbálása</a><a href="START.html#8">Vissza a feladathoz</a></div>
+<details open id="toc"><summary>Mit érdemes sorban átnézned?</summary><ol><li><a href="#p0">Ugyanaz a kérdés más formában</a></li><li><a href="#p1">XML olvasása nulláról</a></li><li><a href="#p2">A pelda.xml soronként</a></li><li><a href="#p3">Mi a WSDL és az XSD?</a></li><li><a href="#p4">Mi utazik HTTP-n?</a></li><li><a href="#p5">Hogyan értelmezz egy Fault választ?</a></li></ol></details>
+<article id="p0"><h2>1. Ugyanaz a kérdés más formában</h2><p>A mobilbank az ACC-001 egyenlegét keresi. A REST példában a számlát egy útvonal azonosítja. A GraphQL példában mezőket választasz. A SOAP egy XML alapú üzenetküldési protokoll. A bemutatott szolgáltatás egy GetBalance műveletet kínál, az azonosítót az XML belsejében adod meg.</p><pre>REST      GET /accounts/ACC-001
+GraphQL   { account(id:"ACC-001") { balance } }
+SOAP      &lt;b:GetBalance>&lt;b:account>ACC-001&lt;/b:account>&lt;/b:GetBalance></pre><p>Az utolsó sor csak az üzenet üzleti része. Munkahelyen először a szolgáltatás szerződését és egy működő példakérést keresd. A művelet neve, a kis- és nagybetűk és az elemek sorrendje is számíthat.</p><div class="row"><a href="#labor">XML-kérés kipróbálása</a><a href="#toc">Tartalom</a></div></article>
+<article id="p1"><h2>2. XML olvasása nulláról</h2><p>A nyitó címke és a hozzá tartozó záró címke egy elemet határol. A címkék egymásba ágyazódnak. Az account itt a GetBalance gyereke. Az azonosító szövegként szerepel. A címke belsejében megadott név és idézőjeles érték attribútum.</p><pre>&lt;GetBalance>
+  &lt;account currency="HUF">ACC-001&lt;/account>
+&lt;/GetBalance>
+
+&lt;Header/> ugyanaz az üres elem, mint &lt;Header>&lt;/Header></pre><p>Ez egy szemléltető XML-részlet. A valódi mintában nincs currency attribútum. Ha szövegben &amp; jelet írnál, XML-ben &amp;amp; alakban kódold. A lezáratlan elem szintaktikai hiba. A helyesen lezárt, de rossz nevű elem már a szolgáltatás szerződésével ütközhet.</p><div class="row"><a href="#labor">XML-kérés kipróbálása</a><a href="#toc">Tartalom</a></div></article>
+<article id="p2"><h2>3. A pelda.xml soronként</h2><p>Az Envelope a teljes üzenet külső eleme. Az opcionális Header tartalmazhat például hívásazonosítót, ha a szerződés előírja. A Body a tényleges tartalom helye. Ebben a példában az első gyereke a GetBalance, alatta van a számla.</p><pre>&lt;s:Envelope xmlns:s="http://schemas.xmlsoap.org/soap/envelope/"
+            xmlns:b="urn:bank">
+  &lt;s:Header/>
+  &lt;s:Body>
+    &lt;b:GetBalance>
+      &lt;b:account>ACC-001&lt;/b:account>
+    &lt;/b:GetBalance>
+  &lt;/s:Body>
+&lt;/s:Envelope></pre><p>Az xmlns:s és xmlns:b névterekhez rendeli a rövid neveket. Az s: elemek a SOAP-hoz, a b: elemek a banki szerződéshez tartoznak. A prefix változhat, ha ugyanarra a névtérre mutat. Az urn:bank azonosító, nem a kérés elküldésére használt URL.</p><div class="row"><a href="#labor">XML-kérés kipróbálása</a><a href="#toc">Tartalom</a></div></article>
+<article id="p3"><h2>4. Mi a WSDL és az XSD?</h2><p>A WSDL a webszolgáltatás szerződését írhatja le. WSDL 1.1-ben az operation neve mutatja a műveletet. A portType összefogja a műveleteket. A binding megadja, milyen protokollal és üzenetformával használhatók. A service és port résznél található a végpont. Az XSD az adatok típusait és szerkezetét írja elő.</p><pre>&lt;xs:element name="account" type="xs:string"/>
+&lt;xs:element name="description" type="xs:string" minOccurs="0"/></pre><p>Az első elem szöveget vár, a második kihagyható. Az xs előtag deklarációja a teljes sémában található. WSDL megnyitásakor keresd előbb a művelet nevét, aztán a bemenetet, majd a címet és a bindingot. A fejlesztői és az éles végpont címe eltérhet.</p><div class="row"><a href="#labor">XML-kérés kipróbálása</a><a href="#toc">Tartalom</a></div></article>
+<article id="p4"><h2>5. Mi utazik HTTP-n?</h2><p>A példánk SOAP 1.1. A HTTP-fejléc a teljes HTTP-üzenethez tartozik, az s:Header az XML része. A SOAPAction a szerződésben szereplő művelet azonosítását segíti. Az alábbi cím és action fiktív.</p><pre>POST /BalanceService HTTP/1.1
+Content-Type: text/xml; charset=utf-8
+SOAPAction: "urn:bank/GetBalance"
+
+&lt;s:Envelope ...> ... &lt;/s:Envelope></pre><p>SOAP 1.2 esetén az Envelope névtere http://www.w3.org/2003/05/soap-envelope, és gyakori a Content-Type: application/soap+xml, melynek action paramétere is lehet. Egy 1.1-es minta és egy 1.2-es végpont keverése miatt az üzleti kódig sem juthat el a hívás.</p><div class="row"><a href="#labor">XML-kérés kipróbálása</a><a href="#toc">Tartalom</a></div></article>
+<article id="p5"><h2>6. Hogyan értelmezz egy Fault választ?</h2><p>Először nézd meg, érkezett-e HTTP-válasz. Ha igen, ellenőrizd a státuszt és az XML Body tartalmát. SOAP 1.1 esetén a Fault belsejében a faultcode a hibakategória, a faultstring az olvasható üzenet, a detail tartalmazhat alkalmazásspecifikus adatot.</p><pre>&lt;s:Fault>
+  &lt;faultcode>s:Client&lt;/faultcode>
+  &lt;faultstring>Ismeretlen számla&lt;/faultstring>
+  &lt;detail>&lt;b:code>ACCOUNT_UNKNOWN&lt;/b:code>&lt;/detail>
+&lt;/s:Fault></pre><p>A Client jelzésnél ellenőrizd a küldött adatot, a Server jelzés szerveroldali gondra utalhat. A HTTP 500 mellé itt részletes Fault is érkezhet. A hálózati időtúllépés viszont nem XML-válasz. A bemutató helyben modellezi a szerződést, nincs élő SOAP-végpont.</p><div class="row"><a href="#labor">XML-kérés kipróbálása</a><a href="#toc">Tartalom</a></div></article>
+<section id="labor"><h2>XML-kérés kipróbálása</h2><div id="lab"></div></section>
+<p>További olvasnivaló · <a href="https://www.w3.org/TR/2000/NOTE-SOAP-20000508/">W3C · SOAP 1.1</a></p><a href="START.html#8">Vissza a tanfolyamhoz</a></main>
+<script src="gyakorlat.js"></script></body></html>

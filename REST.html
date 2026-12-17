@@ -254,15 +254,20 @@
     </header>
     <main>
       <h1>HTTP gyakorlólabor</h1>
-      <p>
-        Válassz egy példát, módosítsd a kérést, majd küldd el. A mintában minden
-        ügyfél fiktív.
-      </p>
+      <a href="rest-lecke.html">Először olvasd el, hogyan lesz a kattintásból HTTP-kérés</a>
+      <section style="margin-top:16px">
+        <div class="line"><strong id="stepTitle"></strong><button id="nextStep">Következő lépés</button></div>
+        <p id="stepText"></p>
+        <small>A lépés kitölti az űrlapot. A Kérés küldése gombbal futtasd, majd nézd meg a választ és az ügyféllistát. A következő lépés a várt válasz után érhető el.</small>
+        <button id="resume" type="button">Lépés visszatöltése</button>
+      </section>
+      <h2 style="margin-top:16px">Szabad gyakorlás · válassz egy mintát</h2>
       <div id="preset"></div>
       <div class="grid">
         <section>
           <h2>1. Kérés <small> · Request</small></h2>
           <p id="help"></p>
+          <small>Milyen művelet?　Melyik címen?</small>
           <div class="line">
             <select id="verb" aria-label="Metódus">
               <option>GET</option>
@@ -311,6 +316,7 @@
             <span id="status" role="status">Küldésre vár</span>
           </div>
           <p id="why"></p>
+          <p id="effect" role="status"></p>
           <pre id="reply"></pre>
           <small id="caption"></small>
           <details>
@@ -391,7 +397,7 @@
           kérdőjel utáni paraméterek a szűrést határozzák meg.
         </p>
         <p>
-          A privát tananyagoldal és a fájlból megnyitott változat a böngészőben
+          Az online tananyagoldal és a fájlból megnyitott változat a böngészőben
           számol. Frissítéskor újraindul. A MiniBank mappában a
           <code>node tananyag.cjs</code> parancs után a
           <code>http://127.0.0.1:4173/REST.html</code> címen valódi

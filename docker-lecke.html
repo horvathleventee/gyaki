@@ -1,0 +1,41 @@
+<!doctype html><html lang="hu"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Docker és Compose · MiniBank</title><link rel="stylesheet" href="lesson.css"></head><body data-topic="docker">
+<header><nav><a href="START.html#8">◈ MiniBank</a><a  href="rest-lecke.html">REST</a><a  href="graphql-lecke.html">GraphQL</a><a  href="kafka-lecke.html">Kafka</a><a  href="soap-lecke.html">SOAP</a><a aria-current="page" href="docker-lecke.html">Docker</a></nav></header>
+<main><small>8. nap · Docker és Compose</small><h1>Hol fut pontosan a MiniBank?</h1>
+<div class="row"><a class="cta" href="#labor">Portok gyakorlása</a><a href="START.html#8">Vissza a feladathoz</a></div>
+<details open id="toc"><summary>Mit érdemes sorban átnézned?</summary><ol><li><a href="#p0">Rajzold fel a gépedet</a></li><li><a href="#p1">Image, konténer és folyamat</a></li><li><a href="#p2">Olvasd a compose.yaml fájlt</a></li><li><a href="#p3">A localhost mindig valahonnan értendő</a></li><li><a href="#p4">Indítás és működés ellenőrzése</a></li><li><a href="#p5">Mi marad meg leállítás után?</a></li><li><a href="#p6">Hibakeresés a saját projektben</a></li></ol></details>
+<article id="p0"><h2>1. Rajzold fel a gépedet</h2><p>A MiniBankban a Node.js folyamatokat a terminál indítja. A PostgreSQL-t, Kafkát és a Kafka UI-t a Docker futtatja. A Compose egy fájlból olvassa ki, milyen szolgáltatásokra van szükség és hogyan érhetik el egymást.</p><pre>Gépeden vagy Codespace-ben
+  Node bank :3001      Node notify :3002
+       │                        │
+       ├── 127.0.0.1:55432 ─────┤ → db:5432
+       └── 127.0.0.1:19092 ─────┘ → kafka:19092
+  Böngésző :18080 → ui:8080 → kafka:9092</pre><p>A gyaki.vercel.app tárhely a tananyagot szolgálja ki. A böngészős gyakorlatokhoz nincs szükség Dockerre. Az alábbi parancsokat a gyaki könyvtár termináljában futtasd, a Docker-motornak elérhetőnek kell lennie.</p><div class="row"><a href="#labor">Portok gyakorlása</a><a href="#toc">Tartalom</a></div></article>
+<article id="p1"><h2>2. Image, konténer és folyamat</h2><p>Az image egy verziózható csomag a futtatáshoz szükséges fájlokkal és beállításokkal. A postgres:17-alpine névben a postgres a képfájl neve, a kettőspont utáni rész a tag. A konténer az image alapján létrehozott elkülönített példány. A benne futó fő folyamat állapotától függ, hogy a konténer fut-e.</p><pre>docker version
+docker compose config --services
+docker compose ps -a</pre><p>A version alatt a Client a parancsot értelmező kliens. A Server a Docker-motor. Ha csak kliensadatokat látsz és kapcsolati hibát, először a motort ellenőrizd. A config --services a db, kafka és ui neveket mutatja. A ps -a a leállított példányokat is listázza.</p><div class="row"><a href="#labor">Portok gyakorlása</a><a href="#toc">Tartalom</a></div></article>
+<article id="p2"><h2>3. Olvasd a compose.yaml fájlt</h2><p>A services alatti db a szolgáltatás neve. A YAML-ben a behúzás jelzi az összetartozást. A ports listája a gép és a konténer közötti címfordítást adja meg. Az environment induláskor környezeti változókat juttat a folyamatnak. A demó jelszavát csak ebben a fiktív környezetben használd.</p><pre>services:
+  db:
+    image: postgres:17-alpine
+    ports: ["127.0.0.1:55432:5432"]
+    volumes:
+      - data:/var/lib/postgresql/data
+      - ./bank.sql:/docker-entrypoint-initdb.d/01.sql:ro</pre><p>A részletből kimaradtak további beállítások. A 127.0.0.1 a helyi gép, az 55432 a kívülről használt port, az 5432 a konténeré. A data egy elnevezett kötet. A ./bank.sql egy fájl a gépeden, a :ro azt jelenti, hogy a konténer csak olvashatja.</p><div class="row"><a href="#labor">Portok gyakorlása</a><a href="#toc">Tartalom</a></div></article>
+<article id="p3"><h2>4. A localhost mindig valahonnan értendő</h2><p>Ha a saját terminálodban indított Node éri el a Kafkát, a gép portját használja. Ha a Kafka UI konténer csatlakozik hozzá, a Compose-hálózat szolgáltatásnevét használja. A UI konténerből a localhost magára a UI konténerre mutatna.</p><pre>DBeaver a gépeden → 127.0.0.1:55432
+KafkaJS a gépeden → 127.0.0.1:19092
+UI konténer → kafka:9092
+Böngésző helyben → http://127.0.0.1:18080</pre><p>A Kafka advertised listeners beállítása azt szabja meg, milyen címet kap vissza a kliens a brokertől. Ezért lehet az első kapcsolat sikeres, a következő mégis hibás. A CONTROLLER port a Kafka belső vezérléséhez tartozik. A saját kliensedet a külső portra irányítsd.</p><div class="row"><a href="#labor">Portok gyakorlása</a><a href="#toc">Tartalom</a></div></article>
+<article id="p4"><h2>5. Indítás és működés ellenőrzése</h2><p>Az npm run up a package.json parancsát indítja. A -d háttérben futtat, a --wait bevárja a futó vagy healthcheckkel rendelkező szolgáltatásoknál az egészséges állapotot. A db próbája a pg_isready, a Kafka próbája a topicok listázása. A futó állapot önmagában még nem bizonyítja, hogy az alkalmazásod tud kapcsolódni.</p><pre>npm run up
+docker compose ps
+docker compose logs --tail 20 kafka
+docker compose exec db psql -U postgres -d postgres -c "SELECT id, balance FROM accounts;"</pre><p>A logs az adott szolgáltatás naplóját olvassa. Az exec egy már futó konténerben indít parancsot. A psql a PostgreSQL kliens. Ha az accounts tábla hiányzik, ellenőrizd az adatbázis nevét. A notice adatbázisban az értesítések vannak.</p><div class="row"><a href="#labor">Portok gyakorlása</a><a href="#toc">Tartalom</a></div></article>
+<article id="p5"><h2>6. Mi marad meg leállítás után?</h2><p>Az npm run stop a docker compose stop parancsot futtatja. A konténerek megmaradnak, újra indíthatók. A down a projekt konténereit és a létrehozott hálózatot eltávolítja. A névvel ellátott PostgreSQL-kötet alapból megmarad. A kötetek törlése adatvesztést okozhat.</p><pre>npm run stop
+docker compose ps -a
+npm run up</pre><p>Az SQL inicializáló fájlokat a PostgreSQL image az üres adatkönyvtár első létrehozásakor futtatja. Ha később átírod a bank.sql fájlt, az újraindítás nem tölti be újra. A Kafka itt nem kapott külön tartós kötetet. Konténercsere után ne számíts a korábbi üzenetekre.</p><div class="row"><a href="#labor">Portok gyakorlása</a><a href="#toc">Tartalom</a></div></article>
+<article id="p6"><h2>7. Hibakeresés a saját projektben</h2><p>Ha a 3001-es port néma, előbb nézd meg, elindult-e a Node-folyamat. Ha a db nem indul, a db naplójában keresd a hibát. Ha portfoglalást látsz, derítsd ki, melyik program használja a portot. Az ECONNREFUSED gyakran arra utal, hogy a megadott címen nincs fogadó folyamat.</p><pre># Két külön terminálban
+npm run bank:demo
+npm run notify:demo
+
+# Harmadikban
+npm run emit -- docker-pelda</pre><p>A notify terminálban keress szimulált SMS-t. A két Node folyamat Ctrl+C-vel leállítható. Az npm run proba saját példányokat indít, így ahhoz előbb szabadítsd fel a 3001 és 3002 portot. A gyakorlás végén a konténereket külön állítsd le.</p><div class="row"><a href="#labor">Portok gyakorlása</a><a href="#toc">Tartalom</a></div></article>
+<section id="labor"><h2>Portok gyakorlása</h2><div id="lab"></div></section>
+<p>További olvasnivaló · <a href="https://docs.docker.com/compose/intro/compose-application-model/">Docker Compose</a></p><a href="START.html#8">Vissza a tanfolyamhoz</a></main>
+<script src="gyakorlat.js"></script></body></html>

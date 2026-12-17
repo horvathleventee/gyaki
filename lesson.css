@@ -1,0 +1,154 @@
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+  color: #163536;
+  background: #f4f6f2;
+  font: 17px/1.7 system-ui;
+}
+header {
+  background: #103033;
+  color: white;
+}
+nav,
+main {
+  max-width: 930px;
+  margin: auto;
+  padding: 20px clamp(16px, 5vw, 55px);
+}
+nav,
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  align-items: center;
+}
+nav a {
+  color: white;
+  text-decoration: none;
+  padding: 3px 8px;
+}
+nav a[aria-current] {
+  background: #b4f3cd;
+  color: #133;
+  border-radius: 6px;
+}
+main {
+  padding-bottom: 80px;
+}
+h1,
+h2,
+h3 {
+  line-height: 1.2;
+  letter-spacing: -0.03em;
+}
+h1 {
+  font-size: clamp(34px, 6vw, 52px);
+}
+h2 {
+  font-size: 28px;
+}
+a {
+  color: #07624f;
+}
+small {
+  font-size: 15px;
+  color: #3e615b;
+}
+pre,
+textarea {
+  font:
+    15px/1.6 Consolas,
+    monospace;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  width: 100%;
+  padding: 16px;
+  border-radius: 10px;
+}
+pre {
+  background: #102e31;
+  color: #caf6e4;
+  overflow: auto;
+  max-height: 520px;
+}
+section,
+details {
+  background: white;
+  border: 1px solid #d5dfd9;
+  padding: 18px;
+  border-radius: 14px;
+  margin: 18px 0;
+}
+article {
+  padding: 10px 0 25px;
+  border-bottom: 1px solid #cbd9ce;
+}
+article p {
+  overflow-wrap: anywhere;
+}
+summary,
+button {
+  cursor: pointer;
+  font-weight: 650;
+}
+input,
+button,
+select {
+  font: inherit;
+  max-width: 100%;
+  padding: 8px 13px;
+  border: 1px solid #b0cec0;
+  border-radius: 8px;
+  background: white;
+  color: #154238;
+}
+button:hover,
+button[aria-pressed="true"] {
+  background: #c9f5d9;
+}
+button.primary,
+.cta {
+  background: #08634e;
+  color: white;
+  font-weight: 600;
+  padding: 11px 16px;
+  border-radius: 9px;
+  text-decoration: none;
+}
+textarea {
+  background: #f4f8f6;
+  border: 1px solid #aec5bc;
+  resize: vertical;
+}
+label {
+  display: block;
+  font-weight: 600;
+  margin: 12px 0;
+}
+output {
+  display: block;
+  background: #e1f4e8;
+  padding: 12px;
+  margin: 12px 0;
+  border-radius: 8px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+li {
+  margin: 7px 0;
+}
+section {
+  scroll-margin: 10px;
+}
+table {
+  width: 100%;
+  text-align: left;
+}
+td,
+th {
+  border-bottom: 1px solid #dae7e3;
+  padding: 6px;
+  overflow-wrap: anywhere;
+}

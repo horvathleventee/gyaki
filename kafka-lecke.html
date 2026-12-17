@@ -1,0 +1,50 @@
+<!doctype html><html lang="hu"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Apache Kafka · MiniBank</title><link rel="stylesheet" href="lesson.css"></head><body data-topic="kafka">
+<header><nav><a href="START.html#9">◈ MiniBank</a><a  href="rest-lecke.html">REST</a><a  href="graphql-lecke.html">GraphQL</a><a aria-current="page" href="kafka-lecke.html">Kafka</a><a  href="soap-lecke.html">SOAP</a><a  href="docker-lecke.html">Docker</a></nav></header>
+<main><small>9–11. nap · Apache Kafka</small><h1>A pénz megérkezett. Miért nincs még értesítés?</h1>
+<div class="row"><a class="cta" href="#labor">Offsetek kipróbálása</a><a href="START.html#9">Vissza a feladathoz</a></div>
+<details open id="toc"><summary>Mit érdemes sorban átnézned?</summary><ol><li><a href="#p0">Egy átutalás két időpontja</a></li><li><a href="#p1">Producer, broker, topic és consumer</a></li><li><a href="#p2">Mit csinálsz a 9. feladatban?</a></li><li><a href="#p3">Partíció és sorrend</a></li><li><a href="#p4">Mit csinál a 10. napi consumer?</a></li><li><a href="#p5">Consumer group és újraosztás</a></li><li><a href="#p6">Offset, commit és lag számokkal</a></li><li><a href="#p7">Miért kaphatod meg kétszer?</a></li><li><a href="#p8">Megőrzés, újrapróbálás és kiesés</a></li><li><a href="#p9">Keresd meg az eltűnt értesítést</a></li></ol></details>
+<article id="p0"><h2>1. Egy átutalás két időpontja</h2><p>A kliens 25 000 forint átutalását kéri. A Transaction Service ellenőrzi a számlákat, majd a két egyenleget és a tranzakciót együtt menti. A COMMIT után az átutalás már megtörtént. A következő feladat értesíteni az ügyfelet. A második szolgáltatás később is elvégezheti ezt.</p><pre>POST /transactions
+  1. PostgreSQL → COMMIT
+  2. Kafka → transaction.completed
+  3. Notification Service → notice adatbázis
+  4. Napló → Szimulált SMS</pre><p>Az 1. és 2. lépés ugyanabban a szolgáltatásban fut. A Node kód bevárja a producer.send eredményét, de a 3. lépésre már nem vár. A HTTP-válasz pillanatában az értesítés elkészülhetett, vagy még várhat feldolgozásra.</p><div class="row"><a href="#labor">Offsetek kipróbálása</a><a href="#toc">Tartalom</a></div></article>
+<article id="p1"><h2>2. Producer, broker, topic és consumer</h2><p>A producer az esemény küldője, a csapatod emitternek is hívhatja. Az esemény egy megtörtént tényt ír le. A broker a rekordokat fogadó és tároló Kafka-szerver. A clustert az együttműködő brokerek alkotják. A helyi labor egy brokert futtat. A topic az eseményfolyam neve. A consumer az olvasó alkalmazás.</p><pre>topic: transaction.completed
+key: TX-42
+value: {"eventId":"E-1","transferId":"TX-42"}</pre><p>A kulcs itt a tranzakció azonosítója. A value-ban az eventId az adott eseményt jelöli. Ugyanahhoz az átutaláshoz később másik esemény is tartozhat. Az ismételten elküldött azonos eseménynek ugyanazt az eventId-t kell megtartania, hogy felismerjük.</p><div class="row"><a href="#labor">Offsetek kipróbálása</a><a href="#toc">Tartalom</a></div></article>
+<article id="p2"><h2>3. Mit csinálsz a 9. feladatban?</h2><p>A saját record függvényed a producernek készít elő egy rekordot. A Kafka bájtokat tárol. A projekt JSON szöveget használ közös formátumként. A JSON.stringify objektumból szöveget készít, a fogadó oldalon a JSON.parse fordítja vissza.</p><pre>const event = {eventId:'E-1', transferId:'TX-42'};
+const message = {
+  key: event.transferId,
+  value: JSON.stringify(event)
+};
+await producer.send({topic, messages:[message]});</pre><p>A key külön marad a value mellett. Ha csak az azonosítót küldenéd value-ként, a consumer nem kapná meg a teljes eseményt. A küldő induláskor kapcsolódik a brokerhez. A 9. feladatnak csak a message objektumot kell visszaadnia.</p><div class="row"><a href="#labor">Offsetek kipróbálása</a><a href="#toc">Tartalom</a></div></article>
+<article id="p3"><h2>4. Partíció és sorrend</h2><p>A topic partíciókra bontott napló. A MiniBank három partíciót kér. Minden partíció saját sorrenddel rendelkezik. Egy új rekord a kiválasztott partíció végére kerül. Azonos kulcs következetes partícióválasztással és változatlan partíciószám mellett rendszerint ugyanoda jut.</p><pre>P0    0: E-1    1: E-3
+P1    0: E-2
+P2    üres</pre><p>A P0 és a P1 első rekordjának egyaránt 0 az offsetje. A rekord helyét a topic, a partíció és az offset együtt azonosítja. A P0 második rekordja a P0 elsője után áll. Ebből nem következik globális feldolgozási sorrend a P1-hez képest.</p><div class="row"><a href="#labor">Offsetek kipróbálása</a><a href="#toc">Tartalom</a></div></article>
+<article id="p4"><h2>5. Mit csinál a 10. napi consumer?</h2><p>A consumer csatlakozik, feliratkozik a topicra, majd az eachMessage függvény minden beérkező rekordnál meghívódik. A value lehet Buffer vagy null. A dekódolás után ellenőrizd a szerkezetet is. A JSON.parse a 42 szöveget is értelmezheti, de abból hiányzik mindkét azonosító.</p><pre>await c.subscribe({topic, fromBeginning:true});
+await c.run({eachMessage: async ({message}) => {
+  await handle(message.value);
+}});</pre><p>A fromBeginning akkor irányadó, ha nincs használható mentett pozíció. Az újrainduló csoport rendes esetben a saját mentett helyén folytatja. A handle előtt az await azért fontos, mert a mentés hibáját a feldolgozónak érzékelnie kell. A hibás JSON és az átmeneti adatbázis-kimaradás külön eset.</p><div class="row"><a href="#labor">Offsetek kipróbálása</a><a href="#toc">Tartalom</a></div></article>
+<article id="p5"><h2>6. Consumer group és újraosztás</h2><p>A notify-lab csoport feladata az értesítés. Ha ugyanebből két példány fut, megosztják a partíciókat. A hagyományos csoportmodellben egy partíciót egy időben egy aktív csoporttag kap. Ha valaki kiesik vagy belép, új kiosztás történhet. Ez a rebalance.</p><pre>notify-lab: Anna → P0, P2    Béla → P1
+audit:      Csilla → P0, P1, P2</pre><p>Az audit külön csoportként ugyanazokat az eseményeket önállóan feldolgozhatja. Három partíciónál egy negyedik notify-lab példánynak már nem jut partíció. A labor watch parancsát külön audit csoportban használd. A mentés nélkül naplózó watch az értesítők csoportjában elvihetne rekordokat.</p><div class="row"><a href="#labor">Offsetek kipróbálása</a><a href="#toc">Tartalom</a></div></article>
+<article id="p6"><h2>7. Offset, commit és lag számokkal</h2><p>A commit a csoport következő olvasási helyét rögzíti. Ha a 0, 1, 2 rekord feldolgozása után 3 a mentett érték, akkor a 3-as következik. A napló vége a következő beírható hely. A kettő különbsége mutatja a lemaradást pozíciókban.</p><pre>            vég    mentett   lag
+P0           10       7       3
+P1            8       8       0
+P2            6       1       5
+Összesen                      8</pre><p>A 11. feladat bemenete [[10,7],[8,8],[6,1]]. Páronként vonj ki, majd összegezz. A lag nem időtartam. A mentett pozíció elmaradhat az éppen feldolgozottaktól. A szimulátor külön gombon mutatja a mentést és a commitot, a valódi laborban a KafkaJS automatikus commitot használ.</p><div class="row"><a href="#labor">Offsetek kipróbálása</a><a href="#toc">Tartalom</a></div></article>
+<article id="p7"><h2>8. Miért kaphatod meg kétszer?</h2><p>A fogyasztó beszúrja az értesítést az adatbázisba. Mielőtt a Kafka mentené a következő pozíciót, a folyamat leáll. Újrainduláskor újra megkaphatja ugyanazt a rekordot. Ez az at-least-once feldolgozás egyik következménye. Ha viszont a mentés előtt lépnél tovább, hibánál kimaradhatna a munka.</p><pre>INSERT INTO notifications(event_id, transfer_id)
+VALUES ($1, $2)
+ON CONFLICT (event_id) DO NOTHING;</pre><p>A notification táblában az event_id egyedi. Az ismételt esemény így nem hoz létre második sort. A rowCount csak új beszúrásnál 1. A valódi SMS elküldése külön külső művelet lenne, arra ez a táblakulcs önmagában nem ad teljes garanciát.</p><div class="row"><a href="#labor">Offsetek kipróbálása</a><a href="#toc">Tartalom</a></div></article>
+<article id="p8"><h2>9. Megőrzés, újrapróbálás és kiesés</h2><p>Az olvasás nem törli a rekordot. A megőrzési szabályok például idő vagy méret alapján takaríthatják a naplót. Túl hosszú kiesésnél a régi rekord már hiányozhat. A helyi egybrokeres beállításban nincs második replika, amely átvenné a kieső broker szerepét.</p><pre>Rövid DB-kiesés → korlátozott retry, növekvő várakozás
+Hibás JSON → naplózás, külön hibatopic lehetősége
+COMMIT sikerült, küldés nem → ellenőrizd a transfers sort</pre><p>Az újrapróbálás csak akkor hasznos, ha a hiba elmúlhat. A dead-letter topicba elkülöníthetők a tartósan hibás üzenetek. A MiniBank ezt még nem valósítja meg. A COMMIT és a küldés közti rést az outbox minta kezelheti. A küldendő eseményt a tranzakcióval együtt mentik, majd külön folyamat továbbítja.</p><div class="row"><a href="#labor">Offsetek kipróbálása</a><a href="#toc">Tartalom</a></div></article>
+<article id="p9"><h2>10. Keresd meg az eltűnt értesítést</h2><p>Indítsd el a Dockert és az npm run up parancsot. Az egyik terminálban indítsd az értesítőt, másikban küldj próbaeseményt. A próbaküldő nem hoz létre átutalást. A Kafka UI címe http://127.0.0.1:18080. A Topics alatt keresd a transaction.completed nevet.</p><pre>npm run notify:demo
+
+# másik terminálban kétszer
+npm run emit -- teszt42
+npm run emit -- teszt42
+
+# notice adatbázisban
+SELECT * FROM notifications WHERE event_id='teszt42';</pre><p>Először két külön offsetet keress ugyanazzal az eventId-val, majd egyetlen adatbázissort. Ha nincs rekord, nézd meg a producer naplóját. Ha van, ellenőrizd a csoport tagjait és lemaradását. Ha nincs lemaradás, nézd meg a dekódolást, az adatbázist és azt, hogy valóban a megfelelő csoport fogyasztott-e.</p><div class="row"><a href="#labor">Offsetek kipróbálása</a><a href="#toc">Tartalom</a></div></article>
+<section id="labor"><h2>Offsetek kipróbálása</h2><div id="lab"></div></section>
+<p>További olvasnivaló · <a href="https://kafka.apache.org/documentation/">Apache Kafka</a></p><a href="START.html#9">Vissza a tanfolyamhoz</a></main>
+<script src="gyakorlat.js"></script></body></html>

@@ -1,0 +1,44 @@
+<!doctype html><html lang="hu"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>REST és HTTP · MiniBank</title><link rel="stylesheet" href="lesson.css"></head><body data-topic="rest">
+<header><nav><a href="START.html#5">◈ MiniBank</a><a aria-current="page" href="rest-lecke.html">REST</a><a  href="graphql-lecke.html">GraphQL</a><a  href="kafka-lecke.html">Kafka</a><a  href="soap-lecke.html">SOAP</a><a  href="docker-lecke.html">Docker</a></nav></header>
+<main><small>5. nap · REST és HTTP</small><h1>Mit kér a mobilbank, amikor megnyitsz egy ügyfelet?</h1>
+<div class="row"><a class="cta" href="REST.html">HTTP-kérések kipróbálása</a><a href="START.html#5">Vissza a feladathoz</a></div>
+<details open id="toc"><summary>Mit érdemes sorban átnézned?</summary><ol><li><a href="#p0">Egy kattintástól a válaszig</a></li><li><a href="#p1">HTTP, REST, API, JSON – négy külön fogalom</a></li><li><a href="#p2">Az útvonal és a kérdőjel</a></li><li><a href="#p3">Íráskor mit kell elküldened?</a></li><li><a href="#p4">PATCH, PUT és DELETE lépésenként</a></li><li><a href="#p5">Miért kaptál hibát?</a></li><li><a href="#p6">Innen jön az 5. feladat</a></li></ol></details>
+<article id="p0"><h2>1. Egy kattintástól a válaszig</h2><p>Képzeld el, hogy a mobilbank ügyféllistájában rákattintasz Anna nevére. A képernyő már tudja, hogy Anna azonosítója 1. A részletes adatokat a szervertől kéri. A kliens az, aki kezdeményezi a kérést. A szerver megkeresi az adatot és válaszol. Ugyanez történik, ha a kliens egy másik Node.js alkalmazás.</p><pre>GET /api/users/1 HTTP/1.1
+Host: minibank.test
+Authorization: Bearer demo</pre><p>Olvasd balról jobbra. A GET jelentése „kérem az adatokat”. Az /api/users az ügyfelek gyűjteménye. A /1 egyetlen ügyfelet választ ki. A HTTP/1.1 a bemutatott üzenet protokollverziója. A Host a szerver nevét adja meg. A példabeli token azt szemlélteti, milyen hozzáféréssel érkezik a kérés.</p><div class="row"><a href="REST.html">HTTP-kérések kipróbálása</a><a href="#toc">Tartalom</a></div></article>
+<article id="p1"><h2>2. HTTP, REST, API, JSON – négy külön fogalom</h2><p>Az API a két program közti megállapodás. Meghatározza például, hogy melyik címen kereshetsz ügyfelet, és milyen választ kapsz. A HTTP szabályozza, hogyan néz ki a kérés és a válasz. A REST egy tervezési stílus. A példában ügyfeleknek adunk címet, és szabványos HTTP-műveleteket használunk. A JSON az egyik formátum, amellyel az adatot leírjuk.</p><pre>HTTP/1.1 200 OK
+Content-Type: application/json
+
+{"id":1,"name":"Anna","active":true}</pre><p>A 200 a siker kódja. A Content-Type fejléc megmondja, hogyan olvasd a törzset. Az üres sor után jön az adat. A true logikai érték, a "true" szöveg lenne. A mobilbank a name mezőből rajzolja ki Anna nevét. A REST állapotmentessége itt azt jelenti, hogy az ügyfél azonosítóját és a hitelesítést az új kérés is magával viszi.</p><div class="row"><a href="REST.html">HTTP-kérések kipróbálása</a><a href="#toc">Tartalom</a></div></article>
+<article id="p2"><h2>3. Az útvonal és a kérdőjel</h2><p>Az első cím egyetlen erőforrásra mutat. A második a listát szűri. A ? után név=érték párok jönnek, az &amp; választja el őket. Az active=true csak az aktívakat kéri, a limit=1 legfeljebb egy elemet enged vissza.</p><pre>GET /api/users/1
+→ {"id":1,"name":"Anna","active":true}
+
+GET /api/users?active=true&amp;limit=1
+→ [{"id":1,"name":"Anna","active":true}]</pre><p>Figyeld a szögletes zárójeleket. A lista egy találattal is tömb. Ha a szűrőnek senki sem felel meg, itt 200 és [] jár. Ha a konkrét /api/users/999 ügyfél hiányzik, itt 404-et kapsz. A két kérdésre más válasz illik.</p><div class="row"><a href="REST.html">HTTP-kérések kipróbálása</a><a href="#toc">Tartalom</a></div></article>
+<article id="p3"><h2>4. Íráskor mit kell elküldened?</h2><p>A POST egy új ügyfelet hoz létre a gyűjteményben. Az azonosítót a szerver osztja ki. A példában a Content-Type a küldött törzs formátumát mondja meg. A kliens az Accept fejlécben jelezheti, hogy milyen válaszformátumot szeretne.</p><pre>POST /api/users HTTP/1.1
+Content-Type: application/json
+Authorization: Bearer demo
+
+{"name":"Levi","active":true}
+
+HTTP/1.1 201 Created
+Location: /api/users/4</pre><p>A Location az új ügyfél címe. Friss adatoknál az első új azonosító 4. A következő POST új ügyfelet hoz létre, akkor is, ha a név azonos. Ha írás közben megszakad a kapcsolat, ellenőrizd az eredményt, mielőtt újra küldesz.</p><div class="row"><a href="REST.html">HTTP-kérések kipróbálása</a><a href="#toc">Tartalom</a></div></article>
+<article id="p4"><h2>5. PATCH, PUT és DELETE lépésenként</h2><p>Anna aktív. A PATCH-ben csak az active mezőt küldöd, ezért a neve megmarad. A PUT ebben az API-ban a teljes szerkeszthető állapotot kéri, vagyis mindkét mezőt. Az id az útvonalból derül ki. A DELETE eltávolítja a kijelölt ügyfelet.</p><pre>PATCH /api/users/1   {"active":false}
+PUT /api/users/1     {"name":"Anna Kiss","active":true}
+DELETE /api/users/1  → 204, üres törzs
+GET /api/users/1     → 404</pre><p>Az idempotens művelet ismétlése ugyanazt a kívánt állapotot eredményezi. Törlés után a második DELETE már 404-et adhat, de az ügyfél továbbra is hiányzik. A 204-es üres választ ne próbáld JSON-ként feldolgozni.</p><div class="row"><a href="REST.html">HTTP-kérések kipróbálása</a><a href="#toc">Tartalom</a></div></article>
+<article id="p5"><h2>6. Miért kaptál hibát?</h2><p>400 esetén kezdd az adatokkal. Van-e hiányzó mező vagy felesleges vessző? 401-nél a szerver nem tud hitelesíteni. 403-nál a hitelesített szerepkörnek nincs joga az íráshoz. 404-nél ellenőrizd a címet és az id-t. 405-nél az Allow fejléc segít a metódus kiválasztásában. 415-nél nézd meg a Content-Type fejlécet.</p><pre>const res = await fetch('/api/users/1', {
+  headers: { Authorization: 'Bearer demo' }
+});
+if (res.status === 404) console.log('Nincs találat');
+if (res.ok &amp;&amp; res.status !== 204) {
+  const adat = await res.json();
+  console.log(adat.name);
+}</pre><p>Ez a kódrészlet a helyi Node-szerver oldalán, egy async függvényben használható. A fetch 404-nél is ad választ, hálózati hibánál viszont elutasíthatja a Promise-t. A 500 szerveroldali hibára utal. A példában szereplő token kizárólag demó.</p><div class="row"><a href="REST.html">HTTP-kérések kipróbálása</a><a href="#toc">Tartalom</a></div></article>
+<article id="p6"><h2>7. Innen jön az 5. feladat</h2><p>A lookup az API keresési részét gyakoroltatja. A rows a rendelkezésre álló adatok tömbje. Az id a keresett azonosító. A find a tömb elemeit sorban átadja a callbacknek. Az első igaz összehasonlításnál visszaadja a teljes elemet. Ha minden vizsgálat hamis, undefined lesz az eredmény.</p><pre>const rows = [{id:'A'}, {id:'B'}];
+const talalat = rows.find(sor => sor.id === 'B');
+// talalat értéke {id:'B'}
+// a kívánt válasz {status:200, body:talalat}</pre><p>A TypeScript-feladat szöveges id-kat használ, a HTTP-demó számozott ügyfeleket. A feladatban hiánynál {status:404, body:null} kell. A HTTP-labor ilyenkor magyarázó JSON-t mutat. Próbáld meg előbb a találat és a hiány ágát külön leírni, majd futtasd az npm test -- 5 parancsot.</p><div class="row"><a href="REST.html">HTTP-kérések kipróbálása</a><a href="#toc">Tartalom</a></div></article>
+
+<p>További olvasnivaló · <a href="https://developer.mozilla.org/en-US/docs/Web/HTTP">MDN · HTTP</a></p><a href="START.html#5">Vissza a tanfolyamhoz</a></main>
+</body></html>

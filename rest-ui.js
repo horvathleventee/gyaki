@@ -104,6 +104,61 @@ const notes = {
   415: "A szerver JSON formátumot vár. Ellenőrizd a Content-Type fejlécet.",
 };
 const historyList = [];
+let lastRows = [],
+  step = 0,
+  created = null;
+const steps = [
+  [
+    0,
+    "Egyetlen ügyfél",
+    "Az első GET kérést már elküldtük. Keresd meg Anna nevét a válaszban és az 1-es sort a táblázatban.",
+  ],
+  [
+    10,
+    "Mi történik, ha nincs találat?",
+    "Most csak az azonosító változott 999-re. Küldd el a kérést. A 404 azt mutatja, hogy ilyen ügyfél nincs.",
+  ],
+  [
+    3,
+    "Hozz létre egy ügyfelet",
+    "A POST törzsébe írd be a nevet idézőjelek között, majd küldd el. Keresd meg a 201 kódot és a Location fejlécet.",
+  ],
+  [
+    4,
+    "Csak az aktív állapot változzon",
+    "A PATCH csak az active mezőt küldi. Nézd meg, mi történik a névvel.",
+  ],
+  [
+    5,
+    "Most cseréld a teljes adatlapot",
+    "A PUT-hoz itt mindkét mező kell. Küldd el, majd nézd meg az előtte és utána értékeket.",
+  ],
+  [
+    6,
+    "Töröld a létrehozott ügyfelet",
+    "A DELETE után eltűnik a sor. A 204 azt jelenti, hogy sikerült, és nincs választest.",
+  ],
+  [
+    0,
+    "Ellenőrizd a törlést",
+    "Kérd le a törölt ügyfelet. A 404 most igazolja, hogy már nincs a listában.",
+  ],
+];
+function guide() {
+  $("nextStep").disabled = true;
+  const [i, title, text] = steps[step];
+  $("stepTitle").textContent = step + 1 + "/7 · " + title;
+  $("stepText").textContent = text;
+  $("nextStep").textContent = step === 6 ? "Újrakezdés" : "Következő lépés";
+  const v = [...presets[i]];
+  if (step >= 3) v[2] = base + "/" + created;
+  loadForm(v, i);
+}
+$("nextStep").onclick = () => {
+  step = (step + 1) % steps.length;
+  if (step === 0) return send(true);
+  guide();
+};
 const button = (name, action) => {
   const b = document.createElement("button");
   b.textContent = name;
@@ -152,6 +207,13 @@ const lines = (h) =>
     .map(([k, v]) => k + ": " + v)
     .join("\n");
 function preview() {
+  $("caption").textContent =
+    "Az űrlap megváltozott. A választ az új kérés elküldése után látod.";
+  $("reply").textContent = "";
+  $("why").textContent = "";
+  $("effect").textContent = "";
+  $("status").textContent = "Küldésre vár";
+  $("status").classList.remove("bad");
   const [m, p, b, t, type] = fields();
   $("edit").hidden = ["GET", "DELETE"].includes(m);
   $("plain").hidden = !$("edit").hidden;
@@ -210,7 +272,19 @@ async function send(reset = false) {
   $("send").disabled = $("reset").disabled = true;
   try {
     const r = await request(m, p, b, t, type);
-    const status = r.status + " " + reasons[r.status];
+    if (reset) {
+      step = 0;
+      created = null;
+      guide();
+    }
+    const expected = presets[steps[step][0]];
+    const target = step >= 3 ? base + "/" + created : expected[2];
+    if (reset || (m === expected[1] && p === target &&
+        r.status === [200,404,201,200,200,204,404][step])) {
+      if (step === 2) created = r.body.id;
+      $("nextStep").disabled = false;
+    }
+    const status = r.status + " " + (reasons[r.status] || "");
     $("status").textContent = status;
     $("status").classList.toggle("bad", r.status >= 400);
     $("why").textContent = notes[r.status];
@@ -223,7 +297,6 @@ async function send(reset = false) {
     $("caption").textContent = "Utolsó válasz · " + m + " " + p;
     if (reset) {
       historyList.length = 0;
-      loadForm(presets[0], 0);
     } else
       historyList.unshift([
         m + " " + p + " · " + r.status,
@@ -239,6 +312,29 @@ async function send(reset = false) {
       ...historyList.map((v) => button(v[0], () => loadForm(v))),
     );
     const all = await request("GET", base, "", "demo", "application/json");
+    const before = lastRows.find(
+      (row) => String(row.id) === p.split("?")[0].split("/").pop(),
+    );
+    const describe = (row) =>
+      row.name + " (" + (row.active ? "aktív" : "inaktív") + ")";
+    $("effect").textContent = reset
+      ? "Visszaállt a három mintaügyfél."
+      : r.status >= 400
+        ? "A kérés nem változtatott az ügyfeleken."
+        : m === "GET"
+          ? (Array.isArray(r.body)
+              ? r.body.length + " találat a listában."
+              : "Egyetlen objektum érkezett: " + describe(r.body)) +
+            " A GET csak olvas."
+          : m === "POST"
+            ? "Új ügyfél: " + describe(r.body) + " · azonosító: " + r.body.id
+            : m === "DELETE"
+              ? "Törölt azonosító: " + p.split("/").pop()
+              : "Előtte: " +
+                (before ? describe(before) : "ismeretlen") +
+                " · Utána: " +
+                describe(r.body);
+    lastRows = all.body;
     $("rows").replaceChildren();
     for (const row of all.body) {
       const tr = $("rows").insertRow();
@@ -264,8 +360,9 @@ async function send(reset = false) {
     $("send").disabled = $("reset").disabled = false;
   }
 }
+$("resume").onclick = () => guide();
 $("send").onclick = () => send();
 $("reset").onclick = () => send(true);
 if (live) $("mode").textContent = "Node.js · valódi HTTP";
-loadForm(presets[0], 0);
+guide();
 send();
