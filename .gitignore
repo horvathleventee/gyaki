@@ -5,3 +5,6 @@ dist/
 web-dist/
 .vercel/
 .env.*
+
+.vercel
+.env*
